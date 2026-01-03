@@ -1,0 +1,36 @@
+# Arduino IDE
+.arduino15/
+.arduino/
+build/
+*.elf
+*.hex
+*.bin
+*.map
+*.lock
+
+# MacOS
+.DS_Store
+
+# Windows
+Thumbs.db
+Desktop.ini
+
+# IntelliJ IDEA / Android Studio
+.idea/
+*.iml
+*.iws
+*.ipr
+out/
+
+# VS Code
+.vscode/
+
+# Temporary files
+*.tmp
+*.bak
+*.swp
+*~
+
+# C compile obj
+*.o
+*.a
