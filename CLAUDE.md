@@ -16,6 +16,7 @@ DotClock/
 ├── dotklok_v2/          v2: QUI si sviluppa. Le librerie sono incluse in dotklok_v2/src/ (modificabili)
 ├── docs/                PDF del kit (schema a pag. 2, piano di montaggio a pag. 3), foto, disegni del pinout
 │   ├── DIAGNOSTICS.md   come leggere la schermata di diagnostica (foto annotata), memoria, fuse, alimentazione
+│   ├── diag_images.py   rigenera le foto annotate della diagnostica (docs/img/diagnostics_*.jpg)
 │   └── pinout_svg.py    rigenera docs/img/hdr1_pinout.svg e programmer_pinout.svg (`cd docs && python3 pinout_svg.py img`)
 ├── build.sh             compila/carica una delle due versioni
 ├── logs/                log seriali delle prove sulla scheda (in .gitignore, solo locale)

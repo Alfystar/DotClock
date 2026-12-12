@@ -16,13 +16,27 @@ v2 records what happened and shows it at boot, right after the "2.0" splash.
 
 ## Reading the screen
 
+The screen has three rows of digits. The middle row depends on the boot type.
+
+**After a restart with power on (T = 2)**: here `2 001` / `465 01` / `00 0`, the first restart after an upload.
+
 <p align="center">
-  <img src="img/diagnostics_photo.jpg" alt="DOTKLOK showing the diagnostics screen" width="380">
-  <img src="img/diagnostics_annotated.jpg" alt="Diagnostics screen with the fields highlighted" width="440">
+  <img src="img/diagnostics_photo.jpg" alt="DOTKLOK showing the diagnostics screen after a warm boot" width="380">
+  <img src="img/diagnostics_annotated.jpg" alt="Warm-boot diagnostics with the fields highlighted" width="440">
 </p>
 
-The screen has three rows of digits. In the photo it reads `2 005` / `465 01` / `00 0`:
-the 5th restart with power on, after an upload.
+**After a power-on (T = 1)**: here `1 000` / `00 000` / `00 0`, a clean power-on. It is shown for 3 seconds only.
+
+<p align="center">
+  <img src="img/diagnostics_cold.jpg" alt="Cold-boot diagnostics with the fields highlighted" width="480">
+</p>
+
+| field | row | shown when |
+|---|---|---|
+| 🟥 T, 🟨 RRR | top | always |
+| 🟦 SSS, 🟪 AA | middle | T = 2 |
+| 🩵 TT, 🔮 DDD | middle | T = 1 or 3 |
+| ⬜ MM, 🟧 J | bottom | always |
 
 ### 🟥 T — boot type (red)
 
@@ -49,10 +63,6 @@ the 5th restart with power on, after an upload.
 
 On the real clock, `big_time` keeps about 440–465 bytes free.
 
-When T = 1 or 3, the same blue/magenta row shows two raw register values instead: `TT DDD`, i.e. TCCR0B (timer 0) and DDRB
-(display pins) as found at boot, in decimal. **Both are 0 after a clean power-on.** Non-zero values mean the sketch had already
-started once and restarted without a real reset (see J).
-
 ### 🟪 AA — animation running at restart (magenta), only when T = 2
 
 | value | animation | value | animation |
@@ -65,6 +75,27 @@ started once and restarted without a real reset (see J).
 | 06 | seconds_time | 12 | scroll_time |
 
 00 means no animation had started yet: the restart happened during boot.
+
+### 🩵 TT — TCCR0B at boot (cyan), only when T = 1 or 3
+
+The timer-0 control register as found when the sketch started, in decimal.
+
+| value | meaning |
+|---|---|
+| 0 | normal: a real reset clears it |
+| 3 (or other ≠ 0) | Arduino's start-up code had already set it: the program restarted **without** a real reset (J = 1) |
+
+### 🔮 DDD — DDRB at boot (violet), only when T = 1 or 3
+
+The port B direction register (display pins 9–11 are bits 1–3) as found when the sketch started, in decimal.
+
+| value | meaning |
+|---|---|
+| 000 | normal: a real reset clears it |
+| ≠ 0 (typically 014 = pins 9–11 as outputs) | the display had already been set up: the program restarted **without** a real reset (J = 1) |
+
+TT and DDD are the raw evidence behind J. With T = 1 they tell a clean power-on (both 0) from a dirty one,
+where the chip started, ran for a moment and restarted while the supply was still settling.
 
 ### ⬜ MM — MCUSR reset flags (white)
 
