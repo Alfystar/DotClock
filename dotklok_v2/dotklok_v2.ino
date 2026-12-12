@@ -37,6 +37,7 @@ char REV[]="2.0";
 
 #include <avr/pgmspace.h>
 #include <avr/wdt.h>
+#include <avr/boot.h>
 #include <Wire.h>
 #include "src/RTClib/RTClib.h"
 #include "src/Button/Button.h"
@@ -847,6 +848,18 @@ void diag_print()
   Serial.print(F("  TCCR0B=0x")); Serial.print(diag_tccr0b, HEX);
   Serial.print(F("  DDRB=0x")); Serial.print(diag_ddrb, HEX);
   Serial.println(diag_sw_jump ? F("  -> CRASH (jump to 0)") : F("  -> hardware reset"));
+  // fuses: BODLEVEL (efuse bits 2..0) 7=BOD off, 6=1.8V, 5=2.7V, 4=4.3V
+  uint8_t efuse = boot_lock_fuse_bits_get(GET_EXTENDED_FUSE_BITS);
+  Serial.print(F("fuses: low=0x"));  Serial.print(boot_lock_fuse_bits_get(GET_LOW_FUSE_BITS), HEX);
+  Serial.print(F(" high=0x"));       Serial.print(boot_lock_fuse_bits_get(GET_HIGH_FUSE_BITS), HEX);
+  Serial.print(F(" ext=0x"));        Serial.print(efuse, HEX);
+  switch (efuse & 0x07) {
+    case 7:  Serial.println(F("  BOD DISABLED")); break;
+    case 6:  Serial.println(F("  BOD 1.8V (too low for 16 MHz)")); break;
+    case 5:  Serial.println(F("  BOD 2.7V")); break;
+    case 4:  Serial.println(F("  BOD 4.3V")); break;
+    default: Serial.println(F("  BOD ?")); break;
+  }
   if (diag_boot_type == BOOT_WARM) {
     Serial.print(F("previous run: min free stack=")); Serial.print(diag_prev_stack_free);
     Serial.print(F(" bytes, animation=")); Serial.println(diag_anim);

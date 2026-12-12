@@ -54,7 +54,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 26190 B | 1345 B      | 703 B               |
+| v2       | 26646 B | 1349 B      | 699 B               |
 
 ## Architettura del firmware
 
@@ -115,6 +115,14 @@ Come interpretarla:
 Altre fix già fatte nella v2: `display_status` diventa una bitmap `uint16_t[24]`; `string[40]` in scroll_time; `F()` su tutte le stringhe
 della seriale; `Wire.setWireTimeout()`; `RTC.now()` restituisce l'ultima lettura valida se l'I²C fallisce o i valori sono fuori range;
 `isrunning()` non reimposta più l'ora alla data di compilazione quando c'è un errore sul bus.
+
+Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
+- Con la 1.5 i reset ogni ~ora capitavano **anche da USB**, ma l'orologio ripartiva subito. Col 7805 (già sostituito dall'utente,
+  insieme a vari condensatori) dopo il reset spesso restava bloccato, anche togliendo e ridando alimentazione.
+- v2 su big_time: 65 minuti senza reset, stack minimo libero 444 B (log in `logs/serial_20261212_1342.log`).
+- Fuse letti dalla v2: low=0xFF high=0xDE ext=0xFD → BOD 2,7 V (fuse standard Uno/Optiboot). Con un calo lento del 5 V il micro
+  a 16 MHz può impazzire senza resettarsi, ed è coerente con i blocchi col 7805. Per alzare il BOD a 4,3 V (ext=0xFC) serve un ISP.
+- L'utente lo tiene alimentato da USB. Prossimi test: qualche ora su big_time, poi game_time (3), scroll_time (12), pong_time (4).
 
 ## Bug noti non ancora corretti (v2)
 

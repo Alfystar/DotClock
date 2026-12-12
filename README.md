@@ -128,6 +128,24 @@ Memory fixes in v2:
 - I²C now has a timeout.
 - RTC reads are validated before use.
 
+## Memory and fuses
+
+ATmega328P: 32 KB flash (30720 B usable with the 2 KB Optiboot bootloader), 2048 B RAM.
+
+| version | flash used | flash free | RAM used by globals | RAM free for the stack |
+|---|---|---|---|---|
+| v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
+| v2 | 26646 B (86 %) | 4074 B | 1349 B (65 %) | 699 B |
+
+Running on the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
+In v1.5.1, `game_time` alone used about 400 bytes of stack.
+
+Fuses read from the kit's chip by v2 at boot: `low=0xFF high=0xDE ext=0xFD`. These are the standard Arduino Uno/Nano Optiboot fuses
+(external crystal, 512 B bootloader, **brown-out detection at 2.7 V**).
+A 16 MHz ATmega328P is only specified above about 4.5 V, so between 2.7 V and 4.5 V it can misbehave without resetting.
+That is what a slowly sagging 7805 supply does. A stable 5 V supply (USB works well) avoids it.
+Raising BOD to 4.3 V (`ext=0xFC`) needs an ISP programmer, because the bootloader cannot change fuses.
+
 ## Documentation
 
 The kit manual with schematic and assembly drawing is in [`docs/RivistaFuturaGropDotClock.pdf`](docs/RivistaFuturaGropDotClock.pdf).
