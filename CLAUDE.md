@@ -56,7 +56,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 26658 B | 1349 B      | 699 B               |
+| v2       | 26692 B | 1349 B      | 699 B               |
 
 ## Architettura del firmware
 
@@ -125,6 +125,8 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 - v2 su big_time: 65 minuti senza reset, stack minimo libero 444 B (log in `logs/serial_20261212_1342.log`).
 - Fuse letti dalla v2: low=0xFF high=0xDE ext=0xFD → BOD 2,7 V (fuse standard Uno/Optiboot). Con un calo lento del 5 V il micro
   a 16 MHz può impazzire senza resettarsi, ed è coerente con i blocchi col 7805. Per alzare il BOD a 4,3 V (ext=0xFC) serve un ISP.
+- Avvio a freddo da USB (VCC/GND collegati a mano, 10 s spento): T=1, RRR=000, ma **J=1**. Probabile accensione sporca (rimbalzi + BOD 2,7 V):
+  il micro esegue init() e riparte senza reset prima di diag_boot(). Ora la riga 2 con T=1 mostra TCCR0B/DDRB grezzi per confermarlo.
 - L'utente lo tiene alimentato da USB. Prossimi test: qualche ora su big_time, poi game_time (3), scroll_time (12), pong_time (4).
 
 ## Bug noti non ancora corretti (v2)

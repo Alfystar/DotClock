@@ -49,6 +49,10 @@ the 5th restart with power on, after an upload.
 
 On the real clock, `big_time` keeps about 440–465 bytes free.
 
+When T = 1 or 3, the same blue/magenta row shows two raw register values instead: `TT DDD`, i.e. TCCR0B (timer 0) and DDRB
+(display pins) as found at boot, in decimal. **Both are 0 after a clean power-on.** Non-zero values mean the sketch had already
+started once and restarted without a real reset (see J).
+
 ### 🟪 AA — animation running at restart (magenta), only when T = 2
 
 | value | animation | value | animation |
@@ -87,7 +91,8 @@ That is why J exists.
 
 | T | J | SSS | most likely cause |
 |---|---|---|---|
-| 1 | – | – | power lost or 5 V dropped: supply, 7805 overheating, connector |
+| 1 | 0 | – | power lost or 5 V dropped: supply, 7805 overheating, connector. A clean power-on also shows this. |
+| 1 | 1 | – | **dirty power-on**: the chip started, ran the Arduino start-up code and restarted without a real reset, before the diagnostics were set up. Typical of a supply that rises slowly or bounces (contacts) while BOD is only 2.7 V. |
 | 2 | 0 | – | RESET pin: serial adapter DTR/RTS (a PC opening the port), noise on the reset line, or brown-out |
 | 2 | 1 | high | firmware crash not caused by the stack (bad pointer, array out of bounds) — note AA |
 | 2 | 1 | ≈ 0 | stack overflow in animation AA |
@@ -124,7 +129,7 @@ ATmega328P: 32 KB flash (30720 B usable next to the 2 KB Optiboot bootloader), 2
 | version | flash used | flash free | RAM used by globals | RAM free for the stack |
 |---|---|---|---|---|
 | v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
-| v2 | 26658 B (86 %) | 4062 B | 1349 B (65 %) | 699 B |
+| v2 | 26692 B (86 %) | 4028 B | 1349 B (65 %) | 699 B |
 
 In v1.5.1, `game_time` alone used about 400 bytes of stack. On the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
 

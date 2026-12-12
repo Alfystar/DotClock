@@ -21,6 +21,7 @@ Goal: find and fix why v1.5 restarts by itself about once an hour (see [docs/DIA
 - RTClib:
   - `now()` returns the last valid reading if the I²C read fails or gives out-of-range values;
   - `isrunning()` no longer resets the time to the compile date when there is a bus error.
+- After a power-on, the diagnostics screen shows TCCR0B/DDRB as found at boot, to spot a dirty power-up.
 - Version shown at boot: "2.0".
 
 ## v1.5.1 — 2026-01

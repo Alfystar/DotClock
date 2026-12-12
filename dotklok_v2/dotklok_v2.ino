@@ -800,6 +800,7 @@ void putnum_3x5(byte x, byte y, unsigned int value, byte digits)
 //                   RRR = warm resets since power-on
 //   row 2:  SSS AA  SSS = min free stack bytes in the previous run (0 = stack overflow) [T=2 only]
 //                   AA  = animation that was running when it reset                      [T=2 only]
+//   row 2 when T=1 or 3:  TT DDD  = TCCR0B and DDRB at boot (decimal, both 0 after a clean power-on)
 //   row 3:  MM  J   MM  = MCUSR (1 power-on, 2 reset pin, 4 brown-out, 8 watchdog; 0 = cleared by bootloader)
 //                   J   = 1 crash (program jumped to 0, no real reset), 0 real hardware reset
 void diag_show()
@@ -810,6 +811,11 @@ void diag_show()
   if (diag_boot_type == BOOT_WARM) {
     putnum_3x5(0,  6, diag_prev_stack_free, 3);
     putnum_3x5(16, 6, diag_anim, 2);
+  }
+  else {
+    // cold boot: raw TCCR0B / DDRB at boot (both 0 after a clean power-on)
+    putnum_3x5(0,  6, diag_tccr0b, 2);
+    putnum_3x5(12, 6, diag_ddrb, 3);
   }
   putnum_3x5(0,  11, diag_mcusr, 2);
   putnum_3x5(16, 11, diag_sw_jump ? 1 : 0, 1);
