@@ -66,6 +66,7 @@ char REV[]="2.0";
  */
 #define DIAG_MAGIC    0xD07C2000UL
 #define STACK_CANARY  0xC5
+#define DIAG_COLD_MS  3000  // diagnostics screen time after a normal power-on
 #define DIAG_MIN_CANARIES 64  // random power-on RAM has ~3 of them in 700 bytes
 
 #define BOOT_COLD     1  // power was lost (or first power-on)
@@ -793,7 +794,8 @@ void putnum_3x5(byte x, byte y, unsigned int value, byte digits)
   }
 }
 
-// boot diagnostics screen, shown after the version until a button (B1-B4) is pressed
+// boot diagnostics screen, shown after the version: 3 s after a power-on,
+// until a button (B1-B4) is pressed after any other reset
 //   row 1:  T RRR   T   = boot type: 1 cold (power lost), 2 warm, 3 warm + diag data overwritten
 //                   RRR = warm resets since power-on
 //   row 2:  SSS AA  SSS = min free stack bytes in the previous run (0 = stack overflow) [T=2 only]
@@ -812,11 +814,18 @@ void diag_show()
   putnum_3x5(0,  11, diag_mcusr, 2);
   putnum_3x5(16, 11, diag_sw_jump ? 1 : 0, 1);
 
-  // wait for B1-B4 (pins 5..8, active low), then for the release
-  while (digitalRead(5) && digitalRead(6) && digitalRead(7) && digitalRead(8));
-  delay(BUTTON);
-  while (!digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8));
-  delay(BUTTON);
+  if (diag_boot_type == BOOT_COLD) {
+    // normal power-on: show it briefly, then start the clock
+    delay(DIAG_COLD_MS);
+  }
+  else {
+    // the MCU restarted with power on: keep the screen until B1-B4 is pressed
+    // (pins 5..8, active low), so it can be read/photographed
+    while (digitalRead(5) && digitalRead(6) && digitalRead(7) && digitalRead(8));
+    delay(BUTTON);
+    while (!digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8));
+    delay(BUTTON);
+  }
   ht1632_clear();
 }
 

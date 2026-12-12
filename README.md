@@ -109,7 +109,8 @@ Serial speed: **57600 baud**.
 ## v2: reset diagnostics
 
 v1.5 restarts by itself roughly once an hour: the clock goes dark and shows its version number again.
-v2 investigates this. After the "2.0" splash it shows a diagnostics screen **until B1–B4 is pressed**:
+v2 investigates this. After the "2.0" splash it shows a diagnostics screen. After a normal power-on the screen stays for 3 s,
+then the clock starts. After any other reset (the anomaly we are looking for) it stays **until B1–B4 is pressed**, so it can be read:
 
 ```
 T RRR     T   = boot type: 1 power was lost, 2 reset with power on, 3 like 2 but diag data overwritten (stack overflow?)
@@ -135,7 +136,7 @@ ATmega328P: 32 KB flash (30720 B usable with the 2 KB Optiboot bootloader), 2048
 | version | flash used | flash free | RAM used by globals | RAM free for the stack |
 |---|---|---|---|---|
 | v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
-| v2 | 26646 B (86 %) | 4074 B | 1349 B (65 %) | 699 B |
+| v2 | 26658 B (86 %) | 4062 B | 1349 B (65 %) | 699 B |
 
 Running on the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
 In v1.5.1, `game_time` alone used about 400 bytes of stack.

@@ -54,7 +54,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 26646 B | 1349 B      | 699 B               |
+| v2       | 26658 B | 1349 B      | 699 B               |
 
 ## Architettura del firmware
 
@@ -98,7 +98,8 @@ Cosa fa la v2 per capirlo (`dotklok_v2.ino`, sezione RESET DIAGNOSTICS):
 - Le variabili in `.noinit` sopravvivono finché c'è alimentazione: dal magic si distingue un avvio cold da uno warm.
 - La RAM libera viene riempita con il canary 0xC5. Al warm boot si contano i byte intatti, cioè lo stack minimo libero della run precedente.
   Se il magic è rovinato ma in RAM ci sono ancora molti canary, l'alimentazione non è mancata: un overflow ha sovrascritto le variabili (tipo 3).
-- Dopo la versione compare una schermata che **resta finché non si preme B1–B4** (anche dopo un reset, apposta per poterla leggere):
+- Dopo la versione compare una schermata: dopo un'accensione normale (T=1) resta 3 s e poi parte il clock; dopo qualunque altro reset
+  **resta finché non si preme B1–B4**, apposta per poterla leggere. Anche dopo un upload o l'apertura della porta seriale (DTR/RTS) serve un tasto:
   - riga 1: `T RRR`. T = tipo di avvio (1 = alimentazione persa, 2 = reset con alimentazione presente, 3 = come 2 ma variabili diagnostiche
     sovrascritte → probabile overflow dello stack); RRR = reset warm dall'accensione
   - riga 2 (solo se T=2): `SSS AA`. SSS = stack minimo libero nella run precedente (≈0 → overflow); AA = animazione attiva al reset
