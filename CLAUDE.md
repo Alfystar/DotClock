@@ -125,8 +125,9 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 - v2 su big_time: 65 minuti senza reset, stack minimo libero 444 B (log in `logs/serial_20261212_1342.log`).
 - Fuse letti dalla v2: low=0xFF high=0xDE ext=0xFD → BOD 2,7 V (fuse standard Uno/Optiboot). Con un calo lento del 5 V il micro
   a 16 MHz può impazzire senza resettarsi, ed è coerente con i blocchi col 7805. Per alzare il BOD a 4,3 V (ext=0xFC) serve un ISP.
-- Avvio a freddo da USB (VCC/GND collegati a mano, 10 s spento): T=1, RRR=000, ma **J=1**. Probabile accensione sporca (rimbalzi + BOD 2,7 V):
-  il micro esegue init() e riparte senza reset prima di diag_boot(). Ora la riga 2 con T=1 mostra TCCR0B/DDRB grezzi per confermarlo.
+- Avvio a freddo da USB (VCC/GND collegati a mano, 10 s spento): T=1, tutto il resto a 0 → accensione pulita, come previsto.
+  Staccando e riattaccando al volo invece la RAM conserva il magic e l'avvio risulta warm (la schermata aspetta un tasto).
+  Con T=1 la riga 2 mostra TCCR0B/DDRB grezzi: servono a riconoscere un'eventuale accensione sporca (J=1).
 - L'utente lo tiene alimentato da USB. Prossimi test: qualche ora su big_time, poi game_time (3), scroll_time (12), pong_time (4).
 
 ## Bug noti non ancora corretti (v2)
