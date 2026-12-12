@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(/opt/arduino-ide/resources/app/lib/backend/resources/arduino-cli compile:*)",
+      "Bash(/opt/arduino-ide/resources/app/lib/backend/resources/arduino-cli board list:*)"
+    ],
+    "ask": [
+      "Bash(./build.sh * upload:*)",
+      "Bash(/opt/arduino-ide/resources/app/lib/backend/resources/arduino-cli upload:*)"
+    ]
+  }
+}

@@ -34,3 +34,8 @@ out/
 # C compile obj
 *.o
 *.a
+# build output of build.sh
+build/
+
+# serial logs from hardware tests (kept locally)
+logs/

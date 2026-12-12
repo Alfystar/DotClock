@@ -1,44 +1,136 @@
 # DotClock (Revived & Updated)
 
-This repository hosts the updated source code for **DotClock**, a project originally sold as a kit by **Futura Elettronica** around 2010.
+Firmware for **DOTKLOK** (Andrew O'Malley, 2011), an animated clock sold as a kit by **Futura Elettronica**
+around 2010 ("Green DotKlok", FT1048-GK / FT1048-RK). It has a 24×16 LED matrix (Sure Electronics, HT1632C driver),
+a DS1307 RTC with CR1220 backup battery, and an ATmega328P at 16 MHz with the Arduino bootloader. There are 4 front buttons and a slide switch.
 
-**Original Kit Link:** [Green DotKlok - Orologio grafico open source in kit](https://futuranet.it/prodotto/green-dotklok-orologio-grafico-open-source-in-kit/?srsltid=AfmBOoqs3nGMRwuUKGwalFc5PS1Uy_rpsKbot0OiX9l41AWXvPMcMLwY)
+**Original kit:** [Green DotKlok - Orologio grafico open source in kit](https://futuranet.it/prodotto/green-dotklok-orologio-grafico-open-source-in-kit/)
 
-## Project History
+<p align="center">
+  <img src="docs/img/dotklok_front.jpg" alt="DOTKLOK front, showing 11:32" width="420">
+  <img src="docs/img/dotklok_inside.jpg" alt="DOTKLOK opened: controller board, ribbon cable and LED matrix" width="360">
+</p>
 
-I am a maker who bought this kit years ago. Recently, I had to replace the ATmega microcontroller. Since I couldn't find the original code online anymore, I contacted the company, and they were kind enough to send it to me. They also gave me permission to publish the code here to update it for modern standards.
+## Project history
 
-This is version **1.5.1**, updated from the original version 1.5.
+I am a maker who bought this kit years ago. Recently I had to replace the ATmega microcontroller. I couldn't find the
+original code online anymore, so I contacted the company, and they kindly sent it to me. They also gave me permission
+to publish it here and update it for modern tools.
 
-## Compatibility
+- **v1.5.1** — the original 1.5 code with only the changes needed to build on Arduino IDE 2:
+  - `Wire.send/receive` → `write/read`;
+  - `WProgram.h` → `Arduino.h`;
+  - `const` on PROGMEM data;
+  - `prog_uint16_t` → `uint16_t`.
+- **v2** (in development) — tracks down the clock restarting by itself about once an hour and fixes the firmware bugs found along the way.
 
-The code has been modernized to work with **Arduino IDE V2**.
+## Repository layout
 
-**Tested Configuration:**
-*   Version: 2.3.7
-*   Date: 2025-12-17T16:01:58.874Z
-*   CLI Version: 1.3.1
+| path | what |
+|---|---|
+| `dotklok_v1_5_1/` + `libraries/` | v1.5.1 sketch, with the three libraries it needs (Button, RTClib, ht1632) |
+| `dotklok_v2/` | v2 sketch; its libraries are bundled in `dotklok_v2/src/`, nothing to install |
+| `docs/` | Futura Elettronica kit manual with schematic (PDF), photos, pinout drawings (`pinout_svg.py` regenerates them) |
+| `build.sh` | build / upload helper based on `arduino-cli` |
+| `readme.txt` | the author's original readme |
 
-### Changes Made
-*   **Libraries:** Updated `Wire` library usage to match modern methods.
-*   **Headers:** Replaced `WProgram.h` with `Arduino.h`.
-*   **Compiler Compliance:** Added `const` to variables intended for ROM (PROGMEM) to satisfy modern compiler requirements.
-*   **General:** Various fixes to ensure successful compilation and execution on the current platform.
+## Building and uploading
 
-## Installation
+Arduino IDE 2 (tested with 2.3.7) or `arduino-cli`, core `arduino:avr`. Select the board **Arduino Nano**, processor **ATmega328P**.
+The kit's chip has Optiboot; if the upload doesn't sync, try "ATmega328P (Old Bootloader)".
 
-To use this code, you must manually install the included libraries:
+- **v2:** open `dotklok_v2/dotklok_v2.ino` and upload.
+- **v1.5.1:** first copy the folders in `libraries/` into your sketchbook `libraries` folder
+  (e.g. `~/Arduino/libraries`), then open `dotklok_v1_5_1/dotklok_v1_5_1.ino`.
 
-1.  Download this repository.
-2.  Locate the `libraries` folder inside.
-3.  Copy the contents of this `libraries` folder.
-4.  Paste them into your Arduino sketchbook's `libraries` directory (e.g., `~/Documents/Arduino/libraries` or similar depending on your OS).
-5.  Restart the Arduino IDE.
-6.  Open `DotClock.ino` and upload it to your board.
+From a terminal (Linux, using the `arduino-cli` bundled with the IDE):
+
+```bash
+./build.sh v2                        # compile v2
+./build.sh 1.5                       # compile v1.5.1
+./build.sh v2 upload /dev/ttyUSB0    # compile and upload
+```
+
+## Serial / programming connector (HDR1)
+
+The board has no USB. It is programmed through **HDR1**, a 6-pin right-angle header with the standard "FTDI" pinout,
+using a **5 V** USB-serial adapter.
+
+<p align="center"><img src="docs/img/hdr1_pinout.svg" alt="HDR1 pinout and standard FTDI adapter" width="760"></p>
+
+| HDR1 pin | signal | on the board | wire colour (in these drawings) |
+|---|---|---|---|
+| 1 | DTR / reset | C3 100 nF → ATmega RESET (pin 1, 10 kΩ pull-up R3) | orange |
+| 2 | TXD | ATmega TXD (pin 3, D1) via R1 1 kΩ | green |
+| 3 | RXD | ATmega RXD (pin 2, D0) via R2 1 kΩ | blue |
+| 4 | VCC | +5 V of the board | red |
+| 5 | — | not connected (CTS) | — |
+| 6 | GND | ground | black |
+
+TX and RX are crossed: the adapter's **TXD** goes to the board's **RXD**, and vice versa. With a standard FTDI-order adapter (like the
+kit's FTDI5V module) the header plugs in straight, because the crossing is already built into the pinout. The kit schematic labels pins 2/3
+RXI/TXI, from the adapter's point of view. The reset line resets the micro every time a PC opens the serial port.
+
+### Using a common FT232RL module
+
+Many cheap FT232RL modules have the pins in a different order: **VCC, GND, TXD, RXD, RTS, CTS**. One example, with a transparent case,
+is the [DSD TECH SH-U09C2 on Amazon.it](https://www.amazon.it/DSD-TECH-SH-U09C2-Adattatore-Programmazione/dp/B07TXVRQ7V).
+Any 5 V USB-TTL adapter that exposes DTR or RTS works. Connect it with single dupont wires:
+
+<p align="center">
+  <img src="docs/img/ft232rl_programmer.jpg" alt="FT232RL module: VCC red, GND black, TXD blue, RXD green, RTS orange, CTS white" width="560">
+</p>
+<p align="center"><img src="docs/img/programmer_pinout.svg" alt="FT232RL module to HDR1 wiring" width="760"></p>
+
+| module | wire | HDR1 |
+|---|---|---|
+| VCC | red | pin 4 (+5V) |
+| GND | black | pin 6 (GND) |
+| TXD | blue | pin 3 (RXD) |
+| RXD | green | pin 2 (TXD) |
+| RTS | orange | pin 1 (DTR / reset) |
+| CTS | white | not connected |
+
+> **Set the module to 5 V** (TTL LEVEL jumper on 5V). It powers the clock through pin 4, and the ATmega328P runs at 5 V.
+> RTS works as auto-reset because the Arduino IDE toggles both DTR and RTS.
+
+Serial speed: **57600 baud**.
+
+## Buttons
+
+| button | pin | use |
+|---|---|---|
+| B1 | D6 | hold + B3/B4: set hours (big_time), brightness (seconds_time) |
+| B2 | D5 | hold + B3/B4: set minutes; B1+B2 held 1 s: 12/24 h |
+| B3 | D8 | previous animation |
+| B4 | D7 | next animation; held at power-up: DEBUG mode |
+| B5 (slide switch) | D4 | random animation change at midnight |
+
+## v2: reset diagnostics
+
+v1.5 restarts by itself roughly once an hour: the clock goes dark and shows its version number again.
+v2 investigates this. After the "2.0" splash it shows a diagnostics screen **until B1–B4 is pressed**:
+
+```
+T RRR     T   = boot type: 1 power was lost, 2 reset with power on, 3 like 2 but diag data overwritten (stack overflow?)
+          RRR = resets since power-on
+SSS AA    SSS = minimum free stack in the previous run, AA = animation running at reset   (T=2 only)
+MM  J     MM  = MCUSR reset flags (usually 0: the bootloader clears them)
+          J   = 1 firmware crash (jump to 0), 0 real hardware reset
+```
+
+The same data is printed on the serial port at boot, followed by a heartbeat line every minute
+(`hb up=… rtc=… anim=… stack_min=…`).
+
+Memory fixes in v2:
+- `game_time` used 384 bytes of stack on a chip with ~550 bytes free; it now uses a bitmap.
+- `scroll_time` had a buffer overflow at 00:25, now fixed.
+- I²C now has a timeout.
+- RTC reads are validated before use.
 
 ## Documentation
 
-For more details on the original project design and functionality, please refer to the file **`Rivista Futura Grop DotClock.pdf`** included in this repository.
+The kit manual with schematic and assembly drawing is in [`docs/RivistaFuturaGropDotClock.pdf`](docs/RivistaFuturaGropDotClock.pdf).
 
 ## Contributing
 
@@ -46,9 +138,11 @@ Anyone who wants to improve this project is welcome to contribute! Please submit
 
 ## Credits
 
-*   **Original Project:** Futura Elettronica
-*   **Original Code:** Andrew O'Malley
-*   **Updates:** Alfy
+- **Original project and kit:** Futura Elettronica
+- **Original code:** Andrew O'Malley — www.aomalley.org/dotklok (CC BY-SA 3.0)
+- **Display interface:** Bill Westfield ("WestfW"), demo16x24.c
+- **Libraries:** RTClib (JeeLabs / Adafruit), Button (Alexander Brevig)
+- **Updates:** Alfy
 
 ---
 
