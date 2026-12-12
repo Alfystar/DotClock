@@ -15,10 +15,12 @@ DotClock/
 ├── libraries/           librerie (Button, RTClib, ht1632) per la 1.5.1, già sistemate per l'IDE moderno
 ├── dotklok_v2/          v2: QUI si sviluppa. Le librerie sono incluse in dotklok_v2/src/ (modificabili)
 ├── docs/                PDF del kit (schema a pag. 2, piano di montaggio a pag. 3), foto, disegni del pinout
+│   ├── DIAGNOSTICS.md   come leggere la schermata di diagnostica (foto annotata), memoria, fuse, alimentazione
 │   └── pinout_svg.py    rigenera docs/img/hdr1_pinout.svg e programmer_pinout.svg (`cd docs && python3 pinout_svg.py img`)
 ├── build.sh             compila/carica una delle due versioni
 ├── logs/                log seriali delle prove sulla scheda (in .gitignore, solo locale)
-├── README.md            in inglese (repo pubblico): storia, build, pinout HDR1, programmatore FT232RL, pulsanti, diagnostica
+├── README.md            in inglese (repo pubblico): solo progetto, build, pinout HDR1, programmatore FT232RL, pulsanti
+├── CHANGELOG.md         modifiche v2 / v1.5.1 + note di revisione originali dell'autore (1.0 → 1.5)
 └── readme.txt           readme originale dell'autore (storico delle revisioni 1.0 → 1.5)
 ```
 
@@ -136,6 +138,7 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 
 ## Convenzioni
 
+- Ogni modifica funzionale alla v2 va annotata in `CHANGELOG.md`; se cambia la diagnostica, aggiornare `docs/DIAGNOSTICS.md`.
 - Rispondere all'utente in italiano. I commenti nel codice restano in inglese, come nell'originale.
 - Nessuna modifica funzionale in `dotklok_v1_5_1/` e `libraries/`: servono da riferimento.
 - Dopo ogni modifica alla v2: `./build.sh v2` e controllare la RAM rispetto alla tabella qui sopra.

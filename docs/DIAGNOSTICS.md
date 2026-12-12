@@ -1,0 +1,142 @@
+# v2 boot diagnostics
+
+DOTKLOK v1.5 restarts by itself about once an hour: the display goes dark and the version number appears again.
+A restart like that can come from four places:
+
+- the power supply (power lost, or a brown-out);
+- the RESET pin (the DTR/RTS line of a serial adapter, or noise);
+- a firmware crash, such as a corrupted stack making the program jump back to address 0;
+- the watchdog (not used by this firmware).
+
+v2 records what happened and shows it at boot, right after the "2.0" splash.
+
+- **After a normal power-on** the screen stays for 3 seconds, then the clock starts.
+- **After any other restart** (power was still on) the screen **stays until B1–B4 is pressed**, so you can read it or take a photo.
+  This also happens after uploading new firmware, or when a PC opens the serial port. Both reset the board through DTR/RTS.
+
+## Reading the screen
+
+<p align="center">
+  <img src="img/diagnostics_photo.jpg" alt="DOTKLOK showing the diagnostics screen" width="380">
+  <img src="img/diagnostics_annotated.jpg" alt="Diagnostics screen with the fields highlighted" width="440">
+</p>
+
+The screen has three rows of digits. In the photo it reads `2 005` / `465 01` / `00 0`:
+the 5th restart with power on, after an upload.
+
+### 🟥 T — boot type (red)
+
+| value | meaning |
+|---|---|
+| 1 | **Cold boot**: power was off. This is normal when you plug the clock in. If it appears by itself, the 5 V dropped (supply, regulator, contacts). |
+| 2 | **Warm boot**: the micro restarted while powered. Look at J to see whether it was a crash or a hardware reset. |
+| 3 | Warm boot, but the diagnostics data in RAM had been overwritten. Almost certainly a **stack overflow** in the previous run. |
+
+### 🟨 RRR — restart counter (yellow)
+
+| value | meaning |
+|---|---|
+| 000 | first boot since power-on |
+| 001–999 | restarts with power on since the last power-on (uploads and serial port openings count too) |
+
+### 🟦 SSS — minimum free stack in the previous run (blue), only when T = 2
+
+| value | meaning |
+|---|---|
+| > 100 | plenty of margin: the restart was **not** caused by running out of RAM |
+| 1–100 | dangerously close to the limit |
+| 0 | the stack reached the global variables: **stack overflow** |
+
+On the real clock, `big_time` keeps about 440–465 bytes free.
+
+### 🟪 AA — animation running at restart (magenta), only when T = 2
+
+| value | animation | value | animation |
+|---|---|---|---|
+| 01 | big_time | 07 | percent_time |
+| 02 | basic_date_time | 08 | column_time |
+| 03 | game_time | 09 | random_dot_time |
+| 04 | pong_time | 10 | analog_dot_time |
+| 05 | float_time | 11 | binary_year_time |
+| 06 | seconds_time | 12 | scroll_time |
+
+00 means no animation had started yet: the restart happened during boot.
+
+### ⬜ MM — MCUSR reset flags (white)
+
+These are the ATmega's own reset-cause flags, added together:
+
+| value | flag |
+|---|---|
+| 1 | power-on reset |
+| 2 | external reset (RESET pin / DTR) |
+| 4 | brown-out (supply below the BOD level) |
+| 8 | watchdog |
+
+With the kit's Optiboot bootloader this is **usually 00**: the bootloader clears the flags before the sketch can read them.
+That is why J exists.
+
+### 🟧 J — crash or real reset (orange)
+
+| value | meaning |
+|---|---|
+| 0 | **Real hardware reset**: the chip's registers were reset (power, RESET pin, brown-out). |
+| 1 | **Firmware crash**: the registers still held the values the sketch had set. The program jumped back to address 0 without the chip being reset. |
+
+### Putting it together
+
+| T | J | SSS | most likely cause |
+|---|---|---|---|
+| 1 | – | – | power lost or 5 V dropped: supply, 7805 overheating, connector |
+| 2 | 0 | – | RESET pin: serial adapter DTR/RTS (a PC opening the port), noise on the reset line, or brown-out |
+| 2 | 1 | high | firmware crash not caused by the stack (bad pointer, array out of bounds) — note AA |
+| 2 | 1 | ≈ 0 | stack overflow in animation AA |
+| 3 | – | – | stack overflow that also overwrote the diagnostics data |
+
+## Serial output
+
+At 57600 baud, every boot prints the same data in more detail:
+
+```
+DOTKLOK 2.0
+boot type=2 WARM (power on)  warm resets=3  MCUSR=0x0  r2=0x11  TCCR0B=0x0  DDRB=0x0  -> hardware reset
+fuses: low=0xFF high=0xDE ext=0xFD  BOD 2.7V
+previous run: min free stack=465 bytes, animation=1
+```
+
+While running it prints one heartbeat per minute (uptime, RTC time, animation, minimum free stack so far):
+
+```
+hb up=3840s rtc=14:47:16 anim=1 stack_min=444
+```
+
+To log it on Linux (opening the port resets the clock):
+
+```bash
+stty -F /dev/ttyUSB0 57600 raw -echo -hupcl
+while IFS= read -r l; do echo "$(date +%T) $l"; done < /dev/ttyUSB0 | tee clock.log
+```
+
+## Memory
+
+ATmega328P: 32 KB flash (30720 B usable next to the 2 KB Optiboot bootloader), 2048 B RAM.
+
+| version | flash used | flash free | RAM used by globals | RAM free for the stack |
+|---|---|---|---|---|
+| v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
+| v2 | 26658 B (86 %) | 4062 B | 1349 B (65 %) | 699 B |
+
+In v1.5.1, `game_time` alone used about 400 bytes of stack. On the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
+
+## Fuses and power supply
+
+Fuses read from the kit's chip: `low=0xFF high=0xDE ext=0xFD`. These are the standard Arduino Uno/Nano Optiboot fuses
+(external crystal, 512 B bootloader, **brown-out detection at 2.7 V**).
+
+A 16 MHz ATmega328P is only specified above about 4.5 V. If the 5 V sags slowly, the chip can misbehave or lock up without ever
+resetting, which a hot 7805 does when its thermal protection kicks in. The same happens if the supply doesn't drop all the way
+to 0 V before power comes back: the power-on reset then doesn't trigger.
+
+- The kit's wall adapter is **not regulated**. It feeds a 7805 (VR1) with no heatsink, while the LED matrix draws up to ~200 mA.
+- A stable 5 V supply avoids the problem. USB works well, through the serial adapter's VCC pin or a 5 V supply with JP1 closed and the 7805 removed.
+- Raising BOD to 4.3 V (`ext=0xFC`) needs an ISP programmer, because the bootloader cannot change fuses.
