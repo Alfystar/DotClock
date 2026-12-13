@@ -11,6 +11,9 @@ Goal: find and fix why v1.5 restarts by itself about once an hour (see [docs/DIA
 - **big_time**: colon between hours and minutes; once a minute (second 30) the calendar (weekday, day/month) for 3 s.
 - **scroll_time in Italian**, with a third sentence for the date ("oggi e' domenica 13 dicembre 2026."). Its words moved
   from RAM to flash: 266 B of RAM freed.
+- **Animations no longer block the buttons**: every `delay()` in the animations (big_time digit scrolling, pong,
+  game_time and its invader/tetris/pacman sprites, scroll_text) is now `anim_wait()`, which polls `change_animation()`
+  until the time is up and makes the animation return as soon as a change is requested.
 - At boot, a stopped DS1307 (lost power with no or a flat backup battery) is always reported on the serial port.
 - Sketch moved to `dotklok_v2/`. Its libraries (Button, RTClib, ht1632) are bundled in `src/` and can be changed freely.
 - **Boot diagnostics.** The clock now records why it last restarted:

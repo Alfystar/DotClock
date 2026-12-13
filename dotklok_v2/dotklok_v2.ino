@@ -478,6 +478,19 @@ boolean change_animation(){
     return false;
 }  
 
+// v2: non-blocking wait for the animations. Instead of delay(), poll the
+// buttons until "ms" have passed; returns true as soon as change_animation()
+// asks for a change (or a settings/diagnostics screen was shown), and the
+// animation must then return.
+boolean anim_wait(unsigned long ms)
+{
+  unsigned long t0 = millis();
+  do {
+    if (change_animation()) return true;
+  } while (millis() - t0 < ms);
+  return false;
+}
+
 // midnight_random()
 // used to check if midnight
 // and change animation randomly if the B5 (slide switch on back of klok) is activated
@@ -689,7 +702,7 @@ void del_sprite(int x, int y, const uint8_t sprite[8])
 // invader()
 // a space invader randomly wanders in and out of the screen
 // used in game_time() animation
-void invader()
+boolean invader()
 {
 
   int steps=0;
@@ -734,21 +747,21 @@ void invader()
     if(this_sprite) {
       put_sprite(x,y, sprite_00);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
-      delay(100);
+      if( anim_wait(100) )  return true; // v2: button pressed
       del_sprite(x,y, sprite_00);
       put_sprite(x,y, sprite_01);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
-      delay(100);
+      if( anim_wait(100) )  return true; // v2: button pressed
       del_sprite(x,y, sprite_01);
     }
     else {
       put_sprite(x,y, sprite_02);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
-      delay(100);
+      if( anim_wait(100) )  return true; // v2: button pressed
       del_sprite(x,y, sprite_02);
       put_sprite(x,y, sprite_03);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
-      delay(100);
+      if( anim_wait(100) )  return true; // v2: button pressed
       del_sprite(x,y, sprite_03);
     }
 
@@ -786,6 +799,7 @@ void put_tetris(byte x, byte y, char c)
         plot(x+col, y+row, 1);
     }
   }
+  return false;
 }
 
 void del_tetris(byte x, byte y, char c)
@@ -801,7 +815,7 @@ void del_tetris(byte x, byte y, char c)
   }
 }
 
-void tetris_fall(int del){
+boolean tetris_fall(int del){
   
   int x=random(-2,X_MAX-6);
   int y=-8;
@@ -811,10 +825,11 @@ void tetris_fall(int del){
   for(int i=0; i<24; i++){
     put_tetris(x,y,shape);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
-    delay(del);
+    if( anim_wait(del) )  return true; // v2: button pressed
     del_tetris(x,y,shape);
     y++;
   }
+  return false;
 }
 
 /*
@@ -855,7 +870,7 @@ void del_pacman(byte x, byte y, char c)
 // pacman(del)
 // pacman eats across the screen from right to left
 // used in game_time()
-void pacman(int del){
+boolean pacman(int del){
   
   int x=X_MAX+1;
   int y=2;
@@ -863,23 +878,24 @@ void pacman(int del){
   for(int i=0; i<18; i++){
     put_pacman(x,y,0);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
-    delay(del);
+    if( anim_wait(del) )  return true; // v2: button pressed
     del_pacman(x,y,0);
     put_pacman(x,y,1);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
-    delay(del);
+    if( anim_wait(del) )  return true; // v2: button pressed
     del_pacman(x,y,1);
     x--;
     put_pacman(x,y,2);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
-    delay(del);
+    if( anim_wait(del) )  return true; // v2: button pressed
     del_pacman(x,y,2);
     put_pacman(x,y,1);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
-    delay(del);
+    if( anim_wait(del) )  return true; // v2: button pressed
     del_pacman(x,y,1);
     x--;
   }
+  return false;
 }
  
 

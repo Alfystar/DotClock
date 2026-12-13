@@ -563,7 +563,7 @@ void scroll_text(char *string)
       x=X_MAX; // start it at the right edge of the screen
     }
 
-    delay(del);
+    if( anim_wait(del) )  return; // v2: non-blocking, sees quick button taps
     shift_display_left();
     update_display();
     
@@ -574,7 +574,7 @@ void scroll_text(char *string)
 
   // after reading string, scroll to clear
   for(int i=0; i<X_MAX; i++) {
-    delay(del);
+    if( anim_wait(del) )  return; // v2: non-blocking, sees quick button taps
     shift_display_left();
     update_display();
     /* CHECK BUTTONS, return if necessary */  

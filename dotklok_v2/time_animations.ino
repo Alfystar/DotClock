@@ -259,7 +259,7 @@ void big_time(){
                 plot(23,15,1);
               }
             }            
-            delay(shift_del);
+            if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
         }
         
@@ -305,7 +305,7 @@ void big_time(){
                 plot(23,15,1);
               }
             }
-            delay(shift_del);
+            if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
         }
 
@@ -336,7 +336,7 @@ void big_time(){
                 plot(23,15,1);
               }
             }
-            delay(shift_del);
+            if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
         }
       
@@ -365,7 +365,7 @@ void big_time(){
                 plot(23,15,1);
               }
             }
-            delay(shift_del);
+            if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
         }
                                  
@@ -1135,7 +1135,7 @@ void pong_time()
           ball_delay=75;
           paddle_delay=ball_delay*0.75;
           //if(DEBUG) { Serial.print(int(score_L)); Serial.print(F(" ")); Serial.println(int(score_R)); }
-          delay(750);
+          if( anim_wait(750) )  return; // v2: non-blocking
           if( midnight_random() )  return;
           time_prev=time_now;
         }
@@ -1153,7 +1153,7 @@ void pong_time()
           //time_prev=time_now;
           ball_delay=75;
           paddle_delay=ball_delay*0.75;
-          delay(750);
+          if( anim_wait(750) )  return; // v2: non-blocking
           if( midnight_random() )  return;
           time_prev=time_now;
         }
@@ -1478,22 +1478,22 @@ void game_time(){
             //break;
           
           case 3:
-            invader();
+            if( invader() )  return;
             break;
           
           case 4:
             falls=random(6,11);
             for(int i=0; i<falls; i++){
-              tetris_fall(random(40,70));
+              if( tetris_fall(random(40,70)) )  return;
             }
             break;
           
           case 5:
-            pacman(random(45,65));
+            if( pacman(random(45,65)) )  return;
             break;
         } // end switch(enemy)
 
-        delay(1000);
+        if( anim_wait(1000) )  return; // v2: non-blocking
       //} // end if(!power_up)
       
       // clear the old frame
@@ -1524,7 +1524,7 @@ void game_time(){
             else               plot(x, y, 0);
             display_status[x] |= (1u<<y);
             updated++;
-            delay(10);
+            if( anim_wait(10) )  return; // v2: non-blocking
           }
       }
       
