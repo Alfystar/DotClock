@@ -50,7 +50,7 @@ The screen has three rows of digits. The middle row depends on the boot type.
 |---|---|
 | 1 | **Cold boot**: power was off. This is normal when you plug the clock in. If it appears by itself, the 5 V dropped (supply, regulator, contacts). |
 | 2 | **Warm boot**: the micro restarted while powered. Look at J to see whether it was a crash or a hardware reset. |
-| 3 | Warm boot, but the diagnostics data in RAM had been overwritten while most of the free RAM was still intact. It takes a firmware bug: a **stack overflow** deep enough to reach the diagnostics variables (they sit right after the globals), or an out-of-bounds write. Never seen so far. |
+| 3 | Warm boot, but the diagnostics data in RAM had been overwritten while most of the free RAM was still intact. It takes a firmware bug: a **stack overflow** deep enough to reach the diagnostics variables (they sit right after the globals), or an out-of-bounds write. **Exception: right after uploading a firmware whose global variables changed size**, T = 3 with RRR = 001 is expected. The diagnostics data moved in RAM, so the new firmware cannot find it. |
 
 ### 🟨 RRR — restart counter (yellow)
 

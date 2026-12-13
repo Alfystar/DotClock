@@ -105,7 +105,8 @@ Cosa fa la v2 per capirlo (`dotklok_v2.ino`, sezione RESET DIAGNOSTICS):
   La schermata di diagnostica si apre **tenendo premuti B3+B4 (i due tasti a destra) per 3 s** e si chiude premendo B1–B4.
   Per questo B3/B4 cambiano animazione al rilascio (`change_animation()` legge D8/D7 direttamente). Contenuto:
   - riga 1: `T RRR`. T = tipo di avvio (1 = alimentazione persa, 2 = reset con alimentazione presente, 3 = come 2 ma variabili diagnostiche
-    sovrascritte → probabile overflow dello stack); RRR = reset warm dall'accensione
+    sovrascritte → probabile overflow dello stack; atteso dopo un upload che cambia la dimensione delle globali, perché `.noinit`
+    si sposta e il magic non si trova più); RRR = reset warm dall'accensione
   - riga 2 (solo se T=2): `SSS AA`. SSS = stack minimo libero nella run precedente (≈0 → overflow); AA = animazione attiva al reset
   - riga 3: `MM J`. MM = MCUSR (1 = power-on, 2 = pin reset, 4 = brown-out, 8 = watchdog, 0 = azzerato dal bootloader);
     J = 1 crash software (salto a 0), 0 reset hardware vero
