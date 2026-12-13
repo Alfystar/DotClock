@@ -109,7 +109,7 @@ Serial speed: **57600 baud**.
 
 Animations, selected in order with B3/B4: 1 big_time, 2 basic_date_time, 3 game_time, 4 pong_time, 5 float_time, 6 seconds_time,
 7 percent_time, 8 column_time, 9 random_dot_time, 10 analog_dot_time, 11 binary_year_time, 12 scroll_time.
-After a power-on the clock always starts from big_time. big_time shows `14:05` with a colon, and once a minute
+After a power-on the clock always starts from big_time. big_time shows the time and, once a minute
 (at second 30) the calendar (weekday and day/month, e.g. `DOM` / `13/12`) for 3 s; any button brings the time back.
 scroll_time scrolls the time and the date as Italian sentences: "sono le quattordici e cinque.",
 "sono le tre meno un quarto.", "oggi e' domenica 13 dicembre 2026.".

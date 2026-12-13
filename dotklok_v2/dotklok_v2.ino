@@ -965,15 +965,6 @@ void show_date(const DateTime& t)
   for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
 }
 
-// colon between hours and minutes in big_time (5x12 digits on rows 2..13)
-void big_colon()
-{
-  for (byte x = 11; x <= 12; x++) {
-    plot(x, 5, 1); plot(x, 6, 1);
-    plot(x, 9, 1); plot(x, 10, 1);
-  }
-}
-
 uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)
 {
   if (m == 2) return (y % 4) ? 28 : 29;

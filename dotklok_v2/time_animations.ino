@@ -379,8 +379,6 @@ void big_time(){
         }
       }
 
-      big_colon(); // v2: the digit scrolling clears it
-
       // change AM/PM indicator if needed
       if( ( time_now.hour() != time_prev.hour() ) || power_up ){
         if(twelve_hour){
