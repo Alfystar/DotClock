@@ -230,6 +230,7 @@ boolean special_poll()
     byte hol = holiday_today(t, big);
     // seconds 15-25: away from the minute change and from big_time's calendar (30)
     if (!hol || s < 15 || s > 25 || t.minute() % (big ? 5 : 15))  return false;
+    if (hol == HOL_NEWYEAR && slot == 0)  return false;   // just after the countdown
     special_pending = hol;
   }
   last_slot = slot;
@@ -475,7 +476,7 @@ boolean sp_birthday(const DateTime& t)
     if (sp_frame(150))  return true;
   }
   // the heart beats, firecrackers pop on the sides
-  int8_t cx[2], cy[2];
+  int8_t cx[2] = { 3, 20 }, cy[2] = { 5, 9 };
   for (byte k = 0; k < 24; k++) {
     fb_clear();
     fb_gift_open(k & 2 ? 2 : 16);              // the heart beats: big, small
