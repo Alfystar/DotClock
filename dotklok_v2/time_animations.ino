@@ -176,12 +176,22 @@ void big_time(){
 
   int shift_del=66; // delay for digit update shifting
   boolean power_up=true;
+  byte date_min=255; // minute the date was last shown
 
   ht1632_clear();
 
   do{ // exits based on button press (checked later in loop)
 
     time_now = RTC.now();
+
+    // v2: once a minute, at second 30, scroll the date and show the calendar
+    if( !power_up && time_now.second()==30 && time_now.minute()!=date_min ){
+      date_min = time_now.minute();
+      show_date(time_now);
+      ht1632_clear();
+      power_up = true; // redraw the time
+      continue;
+    }
 
     /* UPDATE DISPLAY */
     if( ( time_now.minute() != time_prev.minute() ) || power_up ) {
@@ -445,34 +455,7 @@ void big_time(){
       }
     }
     
-    // change 12/24 hour mode
-    if( b1.isPressed() && b2.isPressed() ){
-      if( b1.uniquePress() || b2.uniquePress() ){
-        b1_time=millis()+1000; // set time to 1 second after initial press
-      }
-      else if(b1_time < millis()){ // toggle 12hour flag if buttons held down for more than a second, then update display
-        if(twelve_hour){
-          twelve_hour=false;
-          plot(0,15,0);
-          plot(23,15,0);
-        } 
-        else{
-          twelve_hour=true;
-          if(time_now.hour()<12){
-            plot(0,15,1);
-            plot(23,15,0);
-          }
-          else{
-            plot(0,15,0);
-            plot(23,15,1);
-          }
-        }
-        b1_time=millis()+1000;
-        time_now=RTC.now();
-        puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-    }
+    // v2: 12/24 h is now set in the settings menu (B1+B2 held 3 s)
     
   }
   while(1);
@@ -554,26 +537,8 @@ void basic_date_time(){
     
     while( PAUSE && b5.isPressed( )); // pause mode for photos
 
-    // set year
-    if(b1.isPressed() && b2.isPressed()){
-      if(b3.uniquePress()){
-        if(time_now.year()==2000)  RTC.adjust( DateTime(2099, time_now.month(), time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        else                       RTC.adjust( DateTime(time_now.year()-1, time_now.month(), time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        time_now=RTC.now();
-        putchar_3x5(0,2,(time_now.year()%100)/10);
-        putchar_3x5(3,2,time_now.year()%10);
-        time_prev = time_now;
-      }
-      if(b4.uniquePress()){
-        if(time_now.month()==2099)  RTC.adjust( DateTime(2000, time_now.month(), time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        else                        RTC.adjust( DateTime(time_now.year()+1, time_now.month(), time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        time_now=RTC.now();
-        putchar_3x5(0,2,(time_now.year()%100)/10);
-        putchar_3x5(3,2,time_now.year()%10);
-        time_prev = time_now;
-      }
-    }
-    
+    // v2: the year is now set in the settings menu (B1+B2 held 3 s)
+
     // set month
     if(b1.isPressed()){
       if(b3.uniquePress()){

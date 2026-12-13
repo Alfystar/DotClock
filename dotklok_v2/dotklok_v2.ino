@@ -67,6 +67,7 @@ char REV[]="2.0";
 #define DIAG_MAGIC    0xD07C2000UL
 #define STACK_CANARY  0xC5
 #define DIAG_HOLD_MS  3000  // hold B3+B4 this long to open the diagnostics screen
+#define SET_HOLD_MS   3000  // hold B1+B2 this long to open the settings menu
 #define DIAG_MIN_CANARIES 64  // random power-on RAM has ~3 of them in 700 bytes
 
 #define BOOT_COLD     1  // power was lost (or first power-on)
@@ -167,7 +168,48 @@ void diag_boot()
 #define BUTTON 50 // delay used to "debounce" buttons
 
 // global clock variables
-RTC_DS1307 RTC;      
+
+// v2: summer time. The DS1307 always keeps standard time (CET); when
+// dst_enabled is set, one hour is added during summer time (EU rule).
+// RTC wraps the DS1307 so that every animation reads and sets local time:
+// nothing changes twice a year and the clock can be off at the switch.
+boolean dst_enabled = false;
+
+// last Sunday of a 31-day month (March or October); dayOfWeek(): 0 = Sunday
+uint8_t last_sunday(uint16_t year, uint8_t month)
+{
+  return 31 - DateTime(year, month, 31).dayOfWeek();
+}
+
+// EU rule, expressed in standard time: from the last Sunday of March 02:00
+// to the last Sunday of October 02:00 (= 03:00 summer time)
+boolean is_summer_time(const DateTime& t)
+{
+  uint8_t m = t.month();
+  if (m < 3 || m > 10) return false;
+  if (m > 3 && m < 10) return true;
+  uint8_t ls = last_sunday(t.year(), m);
+  boolean after = t.day() > ls || (t.day() == ls && t.hour() >= 2);
+  return (m == 3) ? after : !after;
+}
+
+class LocalRTC {
+public:
+  uint8_t begin()     { return ds.begin(); }
+  uint8_t isrunning() { return ds.isrunning(); }
+  DateTime now() {
+    DateTime t = ds.now();
+    if (dst_enabled && is_summer_time(t)) t = DateTime(t.unixtime() + 3600);
+    return t;
+  }
+  // local time in; in the repeated October hour the first one is assumed
+  void adjust(const DateTime& local) {
+    DateTime std_t(local.unixtime() - 3600);
+    ds.adjust((dst_enabled && is_summer_time(std_t)) ? std_t : local);
+  }
+  RTC_DS1307 ds;
+};
+LocalRTC RTC;
 DateTime time_now;
 DateTime time_prev;
 
@@ -187,6 +229,24 @@ unsigned long int b4_time;
 byte display[X_MAX+1][Y_MAX+1];  // AO's display matrix
 
 boolean twelve_hour=false;
+
+// settings kept in the DS1307 battery-backed RAM: they survive power loss
+// and do not wear out (unlike the EEPROM). Byte 0 = magic, byte 1 = flags.
+#define NV_MAGIC     0xD7
+#define NV_TWELVE    0x01
+#define NV_DST       0x02
+void settings_load()
+{
+  if (RTC.ds.readnvram(0) != NV_MAGIC) return;   // empty RAM: keep defaults
+  uint8_t f = RTC.ds.readnvram(1);
+  twelve_hour = f & NV_TWELVE;
+  dst_enabled = (f & NV_DST) != 0;
+}
+void settings_save()
+{
+  RTC.ds.writenvram(1, (twelve_hour ? NV_TWELVE : 0) | (dst_enabled ? NV_DST : 0));
+  RTC.ds.writenvram(0, NV_MAGIC);
+}
 
 /*** UTILITY & DISPLAY FUNCTIONS ***/
 
@@ -359,6 +419,18 @@ void clear_display_buffer()
 boolean change_animation(){
 
     diag_heartbeat(); // every animation loop passes through here
+
+    // v2: B1+B2 held for SET_HOLD_MS (and nothing else) opens the settings menu
+    static unsigned long set_t0 = 0;
+    if (!digitalRead(6) && !digitalRead(5) && digitalRead(7) && digitalRead(8)) {
+      if (!set_t0) set_t0 = millis() | 1;
+      else if (millis() - set_t0 >= SET_HOLD_MS) {
+        set_t0 = 0;
+        settings_menu();
+        return true;               // the animation redraws from scratch
+      }
+    }
+    else set_t0 = 0;
   
     //if(DEBUG) { Serial.println(F("change_animation: begin")); }
 
@@ -820,6 +892,185 @@ void putnum_3x5(byte x, byte y, unsigned int value, byte digits)
   }
 }
 
+/*** v2: DATE DISPLAY AND SETTINGS MENU ***/
+
+// one column of a 5x7 glyph from myfont (font.h): A-Z, 0-9, space and '/'
+byte glyph_5x7(char c, byte col)
+{
+  byte i;
+  if (c >= 'A' && c <= 'Z')      i = c - 'A' + 1;
+  else if (c >= '0' && c <= '9') i = c - '0' + 27;
+  else if (c == '/')             i = 61;
+  else                           i = 0;   // space
+  return pgm_read_byte_near(&myfont[i][col]);
+}
+
+void put_5x7(byte x, byte y, const char *s)
+{
+  for (; *s; s++, x += 6)
+    for (byte col = 0; col < 5; col++) {
+      byte dots = glyph_5x7(*s, col);
+      for (byte row = 0; row < 7; row++)  plot(x + col, y + row, (dots & (64 >> row)) ? 1 : 0);
+    }
+}
+
+// a 3-column slash for the 4x7 digits (rows 0..6)
+void put_slash_4x7(byte x, byte y)
+{
+  for (byte row = 0; row < 7; row++) {
+    plot(x,     y + row, row >= 5);
+    plot(x + 1, y + row, row >= 2 && row <= 4);
+    plot(x + 2, y + row, row <= 1);
+  }
+}
+
+void put2_4x7(byte x, byte y, byte v)
+{
+  putchar_4x7(x, y, '0' + v / 10);
+  putchar_4x7(x + 5, y, '0' + v % 10);
+}
+
+boolean any_button() { return !digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8); }
+
+// scroll a 5x7 string across rows y..y+6; returns true if a button was pressed
+boolean scroll_5x7(const char *s, byte y, int del)
+{
+  int w = strlen(s) * 6;
+  for (int off = X_MAX + 1; off > -w; off--) {
+    for (byte sx = 0; sx <= X_MAX; sx++) {
+      int c = sx - off;
+      byte dots = (c >= 0 && c < w && c % 6 < 5) ? glyph_5x7(s[c / 6], c % 6) : 0;
+      for (byte row = 0; row < 7; row++)  plot(sx, y + row, (dots & (64 >> row)) ? 1 : 0);
+    }
+    if (any_button()) return true;
+    delay(del);
+  }
+  return false;
+}
+
+const char weekdays[] PROGMEM = "DOMLUNMARMERGIOVENSAB";  // dayOfWeek(): 0 = Sunday
+
+// big_time interlude: scroll "DOM 13/12/2026", then the calendar for 3 s.
+// Any button ends it early (the press is then handled by the animation).
+void show_date(const DateTime& t)
+{
+  char s[15];
+  memcpy_P(s, weekdays + 3 * t.dayOfWeek(), 3);
+  s[3] = ' ';
+  s[4] = '0' + t.day() / 10;   s[5] = '0' + t.day() % 10;   s[6] = '/';
+  s[7] = '0' + t.month() / 10; s[8] = '0' + t.month() % 10; s[9] = '/';
+  s[10] = '2'; s[11] = '0';
+  s[12] = '0' + (t.year() % 100) / 10; s[13] = '0' + t.year() % 10;
+  s[14] = '\0';
+
+  ht1632_clear();
+  if (scroll_5x7(s, 4, 35)) return;
+  s[3] = '\0';
+  put_5x7(3, 0, s);              // weekday
+  put2_4x7(1, 9, t.day());
+  put_slash_4x7(11, 9);
+  put2_4x7(15, 9, t.month());
+  for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
+}
+
+uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)
+{
+  if (m == 2) return (y % 4) ? 28 : 29;
+  return 30 + ((m ^ (m >> 3)) & 1);
+}
+
+#define SET_PAGES   7      // year, month, day, hours, minutes, 12/24 h, summer time
+#define SET_BLINK   400
+
+// v[]: 0 year (0..99), 1 month, 2 day, 3 hour, 4 minute, 5 twelve_hour, 6 dst
+void settings_draw(byte page, const int8_t *v, boolean on)
+{
+  if (page <= 2) {               // dd/mm on top, 20yy below; the edited field blinks
+    if (on || page != 2) put2_4x7(1, 1, v[2]); else { putchar_4x7(1, 1, ' '); putchar_4x7(6, 1, ' '); }
+    put_slash_4x7(11, 1);
+    if (on || page != 1) put2_4x7(15, 1, v[1]); else { putchar_4x7(15, 1, ' '); putchar_4x7(20, 1, ' '); }
+    if (on || page != 0) putnum_3x5(5, 9, 2000 + v[0], 4);
+    else for (byte i = 0; i < 4; i++) putchar_3x5(5 + 4 * i, 9, ' ');
+  }
+  else if (page <= 4) {          // hh:mm
+    if (on || page != 3) put2_4x7(1, 1, v[3]); else { putchar_4x7(1, 1, ' '); putchar_4x7(6, 1, ' '); }
+    plot(12, 3, 1); plot(12, 5, 1);
+    if (on || page != 4) put2_4x7(15, 1, v[4]); else { putchar_4x7(15, 1, ' '); putchar_4x7(20, 1, ' '); }
+  }
+  else if (page == 5) {          // 12 or 24 hours
+    put_5x7(3, 0, "ORA");
+    if (on) put2_4x7(7, 8, v[5] ? 12 : 24); else { putchar_4x7(7, 8, ' '); putchar_4x7(12, 8, ' '); }
+  }
+  else {                         // summer time on/off
+    put_5x7(3, 0, "LEG");
+    put_5x7(6, 8, on ? (v[6] ? "SI" : "NO") : "  ");
+  }
+  for (byte i = 0; i < SET_PAGES; i++) {   // page indicator on the bottom row
+    byte x = 3 + 3 * i;
+    plot(x, 15, 1);
+    plot(x - 1, 15, i == page);
+    plot(x + 1, 15, i == page);
+  }
+}
+
+// B1 next page, B2 previous page, B3/B4 -/+ (held: repeat), B1+B2 together: save and exit
+void settings_menu()
+{
+  static const int8_t lo[SET_PAGES] = { 0,  1,  1,  0,  0, 0, 0 };
+  static const int8_t hi[SET_PAGES] = { 99, 12, 31, 23, 59, 1, 1 };
+  DateTime t = RTC.now();
+  int8_t v[SET_PAGES] = { (int8_t)(t.year() - 2000), (int8_t)t.month(), (int8_t)t.day(),
+                          (int8_t)t.hour(), (int8_t)t.minute(), twelve_hour, dst_enabled };
+  byte page = 0, held = 0, prev = 0;
+  boolean on = true, redraw = true;
+  unsigned long blink_t = millis(), repeat_t = 0;
+
+  while (any_button());          // wait for B1+B2 to be released
+  delay(BUTTON);
+  ht1632_clear();
+
+  while (1) {
+    byte now = (!digitalRead(6)) | (!digitalRead(5) << 1) | (!digitalRead(8) << 2) | (!digitalRead(7) << 3);
+
+    // B3/B4: change the value, with auto-repeat while held
+    if ((now & 0x0C) && (!(prev & 0x0C) || (long)(millis() - repeat_t) >= 0)) {
+      repeat_t = millis() + ((prev & 0x0C) ? 120 : 500);
+      if (now & 0x08) v[page] = (v[page] >= hi[page]) ? lo[page] : v[page] + 1;
+      else            v[page] = (v[page] <= lo[page]) ? hi[page] : v[page] - 1;
+      on = true; blink_t = millis(); redraw = true;
+    }
+    // B1/B2: act on release, so that pressing both means "exit"
+    if (now & 0x03) held |= now & 0x03;
+    else if (held) {
+      if (held == 0x03) break;
+      page = (held == 0x01) ? (page + 1) % SET_PAGES : (page + SET_PAGES - 1) % SET_PAGES;
+      held = 0; on = true; blink_t = millis();
+      ht1632_clear(); redraw = true;
+      delay(BUTTON);
+    }
+    prev = now;
+
+    byte dim = days_in_month(v[0], v[1]);
+    if (v[2] > dim) { v[2] = dim; redraw = true; }
+    if (millis() - blink_t >= SET_BLINK) { on = !on; blink_t = millis(); redraw = true; }
+    if (redraw) { settings_draw(page, v, on); redraw = false; }
+  }
+
+  // save: rewrite the RTC only if something about the time changed
+  DateTime cur = RTC.now();      // still with the old summer-time setting
+  boolean tchg = v[3] != t.hour() || v[4] != t.minute();
+  boolean dchg = v[0] != t.year() - 2000 || v[1] != t.month() || v[2] != t.day();
+  boolean dstchg = v[6] != dst_enabled;
+  twelve_hour = v[5];
+  dst_enabled = v[6];
+  settings_save();
+  if (tchg || dchg || dstchg)
+    RTC.adjust(DateTime(2000 + v[0], v[1], v[2],
+                        tchg ? v[3] : cur.hour(), tchg ? v[4] : cur.minute(), tchg ? 0 : cur.second()));
+  delay(BUTTON);
+  ht1632_clear();
+}
+
 // diagnostics screen about the last boot, opened by holding B3+B4 for 3 s
 // (see change_animation) and closed by pressing any of B1-B4
 //   row 1:  T RRR   T   = boot type: 1 cold (power lost), 2 warm, 3 warm + diag data overwritten
@@ -957,6 +1208,7 @@ void setup()
   // without a timeout a glitch on the I2C bus can hang the clock forever
   Wire.setWireTimeout(25000, true);
   RTC.begin();
+  settings_load();
 
   if (!RTC.isrunning()) {
     if(DEBUG) Serial.println(F("RTC is NOT running!"));

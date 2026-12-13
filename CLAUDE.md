@@ -57,7 +57,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 26948 B | 1355 B      | 693 B               |
+| v2       | 29626 B | 1388 B      | 660 B               |
 
 ## Architettura del firmware
 
@@ -72,6 +72,12 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 - Font in PROGMEM: `fonts.h` (3x5, 4x7, 5x12, sprite) e `font.h` della libreria ht1632 (5x7 ASCII, per scroll_text).
   `putchar_3x5()` e simili accettano '0'–'9' oppure l'indice grezzo 0–10: **le lettere non esistono** in questi font.
 - Pulsanti: B1=D6, B2=D5, B3=D8, B4=D7, B5=D4 (interruttore a slitta "midnight random"). Pull-up interni, attivi bassi.
+  B3/B4 cambiano animazione al rilascio. B3+B4 tenuti 3 s = diagnostica, B1+B2 tenuti 3 s = menu impostazioni
+  (`settings_menu()`: anno, mese, giorno, ore, minuti, 12/24, ora legale; B1/B2 pagine, B3/B4 valore, B1+B2 insieme = salva ed esce).
+  Entrambe le combinazioni si intercettano in `change_animation()`.
+- Ora legale: `RTC` è un `LocalRTC` che avvolge il DS1307. Il DS1307 tiene sempre l'ora solare; `now()` aggiunge 1 h col calendario UE
+  se `dst_enabled`, `adjust()` riceve l'ora locale. Verificato contro Europe/Rome 2024–2030. Impostazioni (12/24, ora legale) nella
+  NVRAM del DS1307 (byte 0 magic 0xD7, byte 1 flag), non in EEPROM. big_time ogni minuto al secondo 30 chiama `show_date()`.
   Con B4 premuto all'accensione si entra in DEBUG (seriale a 57600).
 - All'avvio mostra la versione `REV[0].REV[2]` per 1 s: è la scritta "1.5" che compare a ogni reset.
 
@@ -138,9 +144,10 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 
 ## Bug noti non ancora corretti (v2)
 
+- **Flash quasi piena (96 %, ~1,1 KB liberi)**: per nuove funzioni servirà fare spazio (es. stringhe di scroll_time, codice morto).
+
 - `binary_year_time`: `!time_now.year()%400` ha la precedenza sbagliata (il calcolo dell'anno bisestile non funziona) e `time_now.hour()*3600` va in overflow su `int` dalle 10 in poi.
 - `analog_dot_time`: al minuto 4 (`minute/5-1 = -1`) legge `mins[X][-1]`: è solo una lettura fuori dai limiti.
-- `basic_date_time`: `time_now.month()==2099` dovrebbe essere `year()`.
 - `scroll_time`: le stringhe `ones[]`/`tens[]` stanno in RAM (~200 B): da spostare in PROGMEM.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` e `scroll_text` scrivono in `display[][]` senza controllare i limiti.

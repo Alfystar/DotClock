@@ -190,3 +190,21 @@ DateTime RTC_Millis::now() {
 }
 
 ////////////////////////////////////////////////////////////////////////////////
+
+////////////////////////////////////////////////////////////////////////////////
+// v2: DS1307 battery-backed RAM (56 bytes at registers 0x08..0x3F)
+
+uint8_t RTC_DS1307::readnvram(uint8_t addr) {
+  Wire.beginTransmission(DS1307_ADDRESS);
+  Wire.write(0x08 + addr);
+  Wire.endTransmission();
+  if (Wire.requestFrom(DS1307_ADDRESS, 1) != 1) return 0xFF;
+  return Wire.read();
+}
+
+void RTC_DS1307::writenvram(uint8_t addr, uint8_t val) {
+  Wire.beginTransmission(DS1307_ADDRESS);
+  Wire.write(0x08 + addr);
+  Wire.write(val);
+  Wire.endTransmission();
+}

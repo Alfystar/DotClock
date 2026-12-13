@@ -32,6 +32,9 @@ public:
     static void adjust(const DateTime& dt);
     uint8_t isrunning(void);
     static DateTime now();
+    // v2: battery-backed RAM of the DS1307, addr 0..55 (registers 0x08..0x3F)
+    static uint8_t readnvram(uint8_t addr);
+    static void writenvram(uint8_t addr, uint8_t val);
 };
 
 // RTC using the internal millis() clock, has to be initialized before use

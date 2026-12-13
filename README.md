@@ -101,15 +101,33 @@ Serial speed: **57600 baud**.
 
 | button | pin | use |
 |---|---|---|
-| B1 | D6 | hold + B3/B4: set hours (big_time), brightness (seconds_time) |
-| B2 | D5 | hold + B3/B4: set minutes; B1+B2 held 1 s: 12/24 h |
+| B1 | D6 | hold + B3/B4: set hours (big_time), brightness (seconds_time); B1+B2 held 3 s: settings menu |
+| B2 | D5 | hold + B3/B4: set minutes |
 | B3 | D8 | previous animation (on release); B3+B4 held 3 s: diagnostics screen |
 | B4 | D7 | next animation (on release); held at power-up: DEBUG mode |
 | B5 (slide switch, back) | D4 | **midnight random**: when on, at midnight the clock switches to a random animation |
 
 Animations, selected in order with B3/B4: 1 big_time, 2 basic_date_time, 3 game_time, 4 pong_time, 5 float_time, 6 seconds_time,
 7 percent_time, 8 column_time, 9 random_dot_time, 10 analog_dot_time, 11 binary_year_time, 12 scroll_time.
-After a power-on the clock always starts from big_time.
+After a power-on the clock always starts from big_time. In big_time, once a minute (at second 30) the date scrolls by
+("DOM 13/12/2026") and the calendar (weekday and day/month) stays for 3 s; any button brings the time back.
+
+### Settings menu
+
+Hold **B1 + B2 for 3 s**. Seven pages, shown by the dots on the bottom row; the value being changed blinks:
+
+| page | shows | values |
+|---|---|---|
+| 1 year · 2 month · 3 day | `13/12` and `2026` below | the edited field blinks |
+| 4 hours · 5 minutes | `14:05` | |
+| 6 `ORA` | `24` or `12` | 12/24 h format |
+| 7 `LEG` | `SI` or `NO` | summer time (EU rule) |
+
+**B1** next page, **B2** previous page, **B3 / B4** −/+ (hold to repeat), **B1 + B2 together**: save and exit.
+
+The DS1307 always keeps standard time; with `LEG = SI` the clock adds one hour from the last Sunday of March
+to the last Sunday of October by itself. The 12/24 h and summer-time settings are kept in the DS1307 battery-backed RAM,
+so they survive power loss and a replaced microcontroller.
 
 ## Documentation
 
