@@ -62,7 +62,7 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 | comet | tree with the time | nativity |
 |---|---|---|
 | ![](img/anim/xmas_comet.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_nativity.gif) |
-| A 7x7 star with a thick, fading tail crosses the sky. | The lights of the tree twinkle at random; the time stays readable on the right. | The stable with Joseph, Mary and the manger, a lantern flickering under the roof and the comet above. |
+| A twinkling 9x9 star (straight and diagonal rays in turn) with a thick, fading tail crosses the sky. | The lights of the tree twinkle at random; the time stays readable on the right. | The stable with Joseph, Mary and the manger, a lantern flickering under the roof and the twinkling comet above. |
 
 ### New Year and Befana
 
@@ -76,14 +76,14 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 | bunny | egg with the time | pumpkin and bat | ghost |
 |---|---|---|---|
 | ![](img/anim/easter_bunny.gif) | ![](img/anim/easter_egg.gif) | ![](img/anim/halloween_pumpkin.gif) | ![](img/anim/halloween_ghost.gif) |
-| A bunny (ears, eye, round tail) hops across. In game_time it is mirrored, to run right to left. | A decorated egg rocks next to the time. | A candle flickers inside the pumpkin's eyes and mouth; a bat flies by. | A ghost floats up and down, its tail waving. |
+| A slim bunny (long ears, eye, round puff tail) hops across. In game_time it is mirrored, to run right to left. | A decorated egg rocks next to the time. | A candle flickers inside the pumpkin's eyes and mouth; a bat flies by. | A ghost floats up and down, its tail waving. |
 
 ### Birthday
 
 ![birthday](img/anim/birthday.gif)
 
 The gift shakes, its lid is lifted and a heart rises out of the box, stopping one pixel above it. The heart beats
-(big, small) while firecrackers pop at random on the two sides, then "AUGURI <NAME> <AGE> ANNI!" scrolls by, and at the
+(lub-dub, pause) while firecrackers pop at random on the two sides, then "AUGURI <NAME> <AGE> ANNI!" scrolls by, and at the
 end a cake with flickering candles. The age is computed from the birth year; with year 0 only "AUGURI <NAME>!".
 
 Birthdays are a table in flash (`dotklok_v2.ino`), easy to extend (names in capitals, at most 9 letters):

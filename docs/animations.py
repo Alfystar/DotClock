@@ -218,11 +218,11 @@ GAME_SPRITES = {
 
 
 BUNNY = [[".......##.##..", ".......##.##..", ".......##.##..", "........####..", ".......######.",
-          "...###.##.###.", "..#####.#####.", ".###########..", "############..", ".##########...",
-          "..#########...", "..###...###..."],
+          ".......##.###.", "....########..", "...########...", "##.#######....", "##.#######....",
+          "...######.....", "...##..###...."],
          [".........##.##", "........##.##.", ".......##.##..", "........####..", ".......######.",
-          "..####.##.###.", ".######.#####.", "############..", "############..", ".##########...",
-          "###......###..", "##.........##."]]
+          "......###.###.", "..#########...", "##########....", "##.######.....", "...#######....",
+          "..##....##....", ".##......##..."]]
 GAME_SPRITES["bunny"] = [[r[::-1] for r in fr] for fr in BUNNY]
 
 
@@ -314,20 +314,25 @@ def settings_menu():
 
 
 # ---------------------------------------------------- special animations --
-STAR7 = ['...#...', '..###..', '#######', '.#####.', '..###..', '.##.##.', '##...##']
+STAR9 = [['....#....', '....#....', '....#....', '...###...', '#########', '...###...', '....#....', '....#....',
+          '....#....'],
+         ['#...#...#', '.#..#..#.', '...###...', '..#####..', '#########', '..#####..', '...###...', '.#..#..#.',
+          '#...#...#']]
+STAR7 = [['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'],
+         ['.......', '.#.#.#.', '..###..', '.#####.', '..###..', '.#.#.#.', '.......']]
 
 
 def comet():
     fr = []
-    for s in range(46):
+    for s in range(50):
         f = Frame()
-        x, y = 26 - s, s // 5 - 2
+        x, y = 26 - s, s // 6 - 3
         for k in range(12):
-            tx, ty = x + 7 + k * 1.6, y + 2 - k * 0.45
+            tx, ty = x + 9 + k * 8 // 5, y + 3 - k * 9 // 20
             for w in range(3):
-                if rnd.random() > k / 14:
+                if rnd.randrange(14) >= k:
                     f.p(tx, ty + w)
-        f.sprite(x, y, STAR7)
+        f.sprite(x, y, STAR9[(s // 2) % 2])
         fr.append(f)
     save("xmas_comet", fr)
 
@@ -355,7 +360,6 @@ def tree():
 JOSEPH = ['.#.', '###', '.#.', '###', '###']
 MARY = ['##.', '###', '.#.', '###', '###']
 MANGER = ['.#.', '###', '#.#']
-STAR5 = ['..#..', '.###.', '#####', '.###.', '..#..']
 
 
 def nativity():
@@ -370,10 +374,10 @@ def nativity():
         f.sprite(4, 10, JOSEPH)
         f.sprite(11, 10, MARY)
         f.sprite(7, 12, MANGER)
-        f.sprite(18, 0, STAR5)
-        for k in range(1, 6):
-            if (k + i) % 3:
-                f.p(22 + k * 0.6, 1 - k * 0.5 + 2)
+        f.sprite(14, 0, STAR7[(i // 2) % 2])
+        for k in range(1, 4):                                     # its tail
+            if rnd.randrange(10) < 7:
+                f.p(20 + k, 3 - k + rnd.randrange(3))
         if i % 4 < 2:
             f.p(8, 6)                                             # lantern
         fr.append(f)
@@ -507,7 +511,8 @@ def cake(f, flicker):
         f.p(x, 15)
 
 
-HEART_S = ['#.#', '###', '.#.']
+HEART_M = ['.#.#.', '#####', '#####', '.###.', '..#..']
+BEAT = 'LMLMMM'                     # the heart beats: lub-dub, pause
 
 
 def gift_open(f, heart_y):
@@ -536,12 +541,12 @@ def birthday():
     for k in range(9):                                    # the lid is lifted, the heart rises
         f = Frame(); gift_open(f, 10 - k); f.sprite(6, 6 - k, GIFT[:3]); fr.append(f)
     c = [(3, 5), (20, 9)]
-    for k in range(24):                                   # the heart beats, firecrackers on the sides
+    for k in range(36):                                   # the heart beats, firecrackers on the sides
         f = Frame()
-        if k & 2:
+        if BEAT[k % 6] == 'L':
             gift_open(f, 2)
         else:
-            gift_open(f, None); f.sprite(10, 4, HEART_S)
+            gift_open(f, None); f.sprite(9, 3, HEART_M)
         f.sprite(6, -2, GIFT[:3])
         side_bursts(f, k, c)
         fr.append(f)
@@ -565,8 +570,8 @@ def c_points(name, pts):
 
 def write_header(path):
     g = GAME_SPRITES
-    sprites = [("SPR_STAR7", STAR7), ("SPR_STAR5", STAR5), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
-               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_S", HEART_S),
+    sprites = [("SPR_STAR9A", STAR9[0]), ("SPR_STAR9B", STAR9[1]), ("SPR_STAR7A", STAR7[0]), ("SPR_STAR7B", STAR7[1]), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
+               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M),
                ("SPR_BUNNY0", BUNNY[0]), ("SPR_BUNNY1", BUNNY[1]), ("SPR_EGG", EGG),
                ("SPR_PUMPKIN", PUMPKIN), ("SPR_GHOST_BIG0", GHOST_BIG[0]), ("SPR_GHOST_BIG1", GHOST_BIG[1]),
                ("SPR_JOSEPH", JOSEPH), ("SPR_MARY", MARY), ("SPR_MANGER", MANGER)]

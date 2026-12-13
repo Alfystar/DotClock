@@ -241,14 +241,14 @@ boolean special_poll()
 
 boolean sp_comet()
 {
-  for (int s = 0; s < 46; s++) {
+  for (int s = 0; s < 50; s++) {
     fb_clear();
-    int x = 26 - s, y = s / 5 - 2;
+    int x = 26 - s, y = s / 6 - 3;
     for (byte k = 0; k < 12; k++) {          // a 3-row tail, sparser towards its end
-      int tx = x + 7 + k * 8 / 5, ty = y + 2 - k * 9 / 20;
+      int tx = x + 9 + k * 8 / 5, ty = y + 3 - k * 9 / 20;
       for (byte w = 0; w < 3; w++)  if (random(14) >= k)  fb_set(tx, ty + w, 1);
     }
-    fb_bmp(x, y, SPR_STAR7);
+    fb_bmp(x, y, ((s / 2) & 1) ? SPR_STAR9B : SPR_STAR9A);   // the star twinkles
     if (sp_frame(150))  return true;
   }
   return false;
@@ -278,8 +278,8 @@ boolean sp_nativity()
     fb_bmp(4, 10, SPR_JOSEPH);
     fb_bmp(11, 10, SPR_MARY);
     fb_bmp(7, 12, SPR_MANGER);
-    fb_bmp(18, 0, SPR_STAR5);
-    for (byte k = 1; k < 6; k++)  if ((k + i) % 3)  fb_set(22 + k * 3 / 5, 3 - k / 2, 1);
+    fb_bmp(14, 0, ((i / 2) & 1) ? SPR_STAR7B : SPR_STAR7A);   // the comet twinkles
+    for (byte k = 1; k < 4; k++)  if (random(10) < 7)  fb_set(20 + k, 3 - k + random(3), 1);
     if (i % 4 < 2)  fb_set(8, 6, 1);       // lantern
     if (sp_frame(250))  return true;
   }
@@ -477,13 +477,14 @@ boolean sp_birthday(const DateTime& t)
   }
   // the heart beats, firecrackers pop on the sides
   int8_t cx[2] = { 3, 20 }, cy[2] = { 5, 9 };
-  for (byte k = 0; k < 24; k++) {
+  for (byte k = 0; k < 36; k++) {
     fb_clear();
-    fb_gift_open(k & 2 ? 2 : 16);              // the heart beats: big, small
-    if (!(k & 2))  fb_bmp(10, 4, SPR_HEART_S);
+    byte big = (k % 6 == 0 || k % 6 == 2);     // the heart beats: lub-dub, pause
+    fb_gift_open(big ? 2 : 16);
+    if (!big)  fb_bmp(9, 3, SPR_HEART_M);
     fb_bmp(6, -2, SPR_GIFT_LID);
     fb_side_bursts(k, cx, cy);
-    if (sp_frame(150))  return true;
+    if (sp_frame(130))  return true;
   }
   // the wishes: AUGURI <NAME> <AGE> ANNI!
   char s[32];
