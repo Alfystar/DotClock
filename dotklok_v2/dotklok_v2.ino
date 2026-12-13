@@ -965,6 +965,21 @@ void show_date(const DateTime& t)
   for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
 }
 
+// big calendar: day in 5x12 on the left, month and year (2 digits) in 3x5
+// on the right, for 3 s; any button ends it early
+void show_calendar_big(const DateTime& t)
+{
+  ht1632_clear();
+  putchar_5x12(0, 2, '0' + t.day() / 10);
+  putchar_5x12(6, 2, '0' + t.day() % 10);
+  putchar_3x5(15, 2, '0' + t.month() / 10);
+  putchar_3x5(19, 2, '0' + t.month() % 10);
+  putchar_3x5(15, 9, '0' + (t.year() % 100) / 10);
+  putchar_3x5(19, 9, '0' + t.year() % 10);
+  for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
+  ht1632_clear();
+}
+
 uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)
 {
   if (m == 2) return (y % 4) ? 28 : 29;

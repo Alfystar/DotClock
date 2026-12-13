@@ -440,15 +440,15 @@ void big_time(){
     // set minutes
     if(b2.isPressed()){
       if(b3.uniquePress()){
-        if(time_now.minute()==0)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 59, time_now.second() ) );
-        else                      RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()-1, time_now.second() ) );
+        if(time_now.minute()==0)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 59, 0 ) ); // v2: seconds to 0
+        else                      RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()-1, 0 ) ); // v2: seconds to 0
         time_now=RTC.now();
         puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
         time_prev = time_now;
       }
       if(b4.uniquePress()){
-        if(time_now.minute()==59)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 0, time_now.second() ) );
-        else                       RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()+1, time_now.second() ) );
+        if(time_now.minute()==59)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 0, 0 ) ); // v2: seconds to 0
+        else                       RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()+1, 0 ) ); // v2: seconds to 0
         time_now=RTC.now();
         puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
         time_prev = time_now;
@@ -1365,6 +1365,13 @@ void analog_dot_time(){
   do{ // exit based on button presses, checked later in loop
     
     time_now = RTC.now();
+
+    // v2: once a minute, at second 30, the big calendar for 3 s, then the
+    // animation starts again (and redraws the clock face)
+    if( !power_up && time_now.second()==30 ){
+      show_calendar_big(time_now);
+      return;
+    }
     
     if( ( time_now.minute() != time_prev.minute() ) || power_up ){ // condition for update based on time change
     
@@ -1372,15 +1379,10 @@ void analog_dot_time(){
 
       // animation stuff here  
       
-      if(time_now.minute()<4){
-        plot( mins[X][11], mins[Y][11], 0 ); // erase the previous minute setting
-        
-        plot( mins[X][0],  mins[Y][0],  1 ); // plot the new minutes setting
-      }
-      else{      
-        plot( mins[X][time_now.minute()/5-1], mins[Y][time_now.minute()/5-1], 0); // erase the previous minute setting
-        plot( mins[X][time_now.minute()/5],   mins[Y][time_now.minute()/5],   1); // plot the new minutes setting
-      }
+      // v2: was mins[X][-1] at minute 4 (out of bounds)
+      byte m5 = time_now.minute()/5;
+      plot( mins[X][(m5+11)%12], mins[Y][(m5+11)%12], 0 ); // erase the previous minute setting
+      plot( mins[X][m5],         mins[Y][m5],         1 ); // plot the new minutes setting
       
       if( ( time_now.hour() != time_prev.hour() ) || power_up ){
         

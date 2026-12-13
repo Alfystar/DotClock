@@ -57,7 +57,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 28884 B | 1122 B      | 926 B               |
+| v2       | 29074 B | 1122 B      | 926 B               |
 
 ## Architettura del firmware
 
@@ -81,7 +81,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 - Ora legale: `RTC` è un `LocalRTC` che avvolge il DS1307. Il DS1307 tiene sempre l'ora solare; `now()` aggiunge 1 h col calendario UE
   se `dst_enabled`, `adjust()` riceve l'ora locale. Verificato contro Europe/Rome 2024–2030. Impostazioni (12/24, ora legale) nella
   NVRAM del DS1307 (byte 0 magic 0xD7, byte 1 flag), non in EEPROM. big_time ogni minuto al secondo 30
-  chiama `show_date()` (calendario 3 s). scroll_time è in italiano (parole in PROGMEM) e ha una frase per la data.
+  chiama `show_date()` (calendario 3 s); analog_dot_time chiama `show_calendar_big()` (giorno 5x12, mese/anno a lato). scroll_time è in italiano (parole in PROGMEM) e ha una frase per la data.
   Con B4 premuto all'accensione si entra in DEBUG (seriale a 57600).
 - All'avvio mostra la versione `REV[0].REV[2]` per 1 s: è la scritta "1.5" che compare a ogni reset.
 
@@ -152,7 +152,6 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 - **Flash al 94 % (~1,8 KB liberi)**: per funzioni grandi servirà fare spazio (codice morto, animazioni).
 
 - `binary_year_time`: `!time_now.year()%400` ha la precedenza sbagliata (il calcolo dell'anno bisestile non funziona) e `time_now.hour()*3600` va in overflow su `int` dalle 10 in poi.
-- `analog_dot_time`: al minuto 4 (`minute/5-1 = -1`) legge `mins[X][-1]`: è solo una lettura fuori dai limiti.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` e `scroll_text` scrivono in `display[][]` senza controllare i limiti.
 

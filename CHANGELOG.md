@@ -8,6 +8,9 @@ Goal: find and fix why v1.5 restarts by itself about once an hour (see [docs/DIA
   B3/B4 change the value, B1 + B2 together save and exit. Replaces the old B1+B2 combinations (12/24 h in big_time, year in basic_date_time).
 - **Summer time** (EU rule): the DS1307 keeps standard time and the firmware adds one hour when needed (`LocalRTC` wraps the RTC).
 - Settings saved in the DS1307 battery-backed RAM (`readnvram()`/`writenvram()` added to RTClib), not in the EEPROM.
+- **analog_dot_time**: once a minute (second 30) a big calendar for 3 s: day in 5x12, month and year on the side.
+  Also fixed the out-of-bounds read `mins[X][-1]` at minute 4.
+- big_time: setting the minutes with B2 + B3/B4 now resets the seconds to 0 (as setting the hours already did).
 - **big_time**: once a minute (second 30) the calendar (weekday, day/month) for 3 s.
 - **scroll_time in Italian**, with a third sentence for the date ("oggi e' domenica 13 dicembre 2026."). Its words moved
   from RAM to flash: 266 B of RAM freed.
