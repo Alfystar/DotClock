@@ -19,7 +19,8 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
   The second-30 big calendar is gone (the date is always on screen).
 - **Holiday animations** (`specials.ino`), every 15 minutes (every 5 on the day itself) for about 10 s, over any animation;
   any button stops them:
-  - Christmas (1–30 December): comet, tree with twinkling lights and the time, nativity;
+  - Christmas (1–30 December): Santa's sleigh in a starry sky or in front of the moon, tree with twinkling lights
+    and the time, nativity under a lean-to with the comet flying in;
   - New Year (31 December, 1 January): fireworks and "BUON <year>!"; on the 31st at 23:59:50 a countdown;
   - Befana (2–6 January);
   - Easter, Catholic and Orthodox (both computed), from two weeks before Easter to Easter Monday: bunny, egg with the time;

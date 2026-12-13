@@ -46,7 +46,7 @@ They interrupt the current animation for about 10 s, then the animation starts a
 
 | when | period | how often | animations |
 |---|---|---|---|
-| Christmas | 1–30 December | every 15 min, every 5 min on the 25th | comet, tree with the time, nativity |
+| Christmas | 1–30 December | every 15 min, every 5 min on the 25th | Santa's sleigh (stars or moon), tree with the time, nativity |
 | New Year | 31 December – 1 January | every 15 min; the countdown always at 23:59:50 on the 31st | countdown, fireworks, "BUON 2027!" |
 | Befana | 2–6 January | every 15 min, every 5 min on the 6th | Befana on her broom |
 | Easter, Catholic and Orthodox | two weeks before Easter – Easter Monday | every 15 min, every 5 min on Easter day | bunny, egg with the time |
@@ -59,10 +59,10 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 
 ### Christmas
 
-| comet | tree with the time | nativity |
-|---|---|---|
-| ![](img/anim/xmas_comet.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_nativity.gif) |
-| A twinkling 9x9 star (straight and diagonal rays in turn) with a thick, fading tail crosses the sky. | The lights of the tree twinkle at random; the time stays readable on the right. | The stable with Joseph, Mary and the manger, a lantern flickering under the roof and the twinkling comet above. |
+| Santa, starry sky | Santa and the moon | tree with the time | nativity |
+|---|---|---|---|
+| ![](img/anim/xmas_santa_stars.gif) | ![](img/anim/xmas_santa_moon.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_nativity.gif) |
+| Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars; Santa waves. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette. | The lights of the tree twinkle at random; the time stays readable on the right. | Joseph, Mary and the manger under a lean-to with a straw roof; the comet flies in from the top right with its tail and stops above, twinkling. |
 
 ### New Year and Befana
 

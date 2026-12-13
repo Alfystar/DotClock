@@ -26,6 +26,9 @@
 
 /*** frame buffer helpers ***/
 
+const int8_t BOB8[8] PROGMEM = { 0, 1, 1, 1, 0, -1, -1, -1 };
+
+
 void fb_clear() { memset(display, 0, sizeof(display)); }
 
 void fb_set(int x, int y, byte v)
@@ -43,6 +46,15 @@ void fb_flush()
     }
 }
 
+// with fb_xor on, fb_dot() toggles the pixel instead of lighting it
+// (Santa's sleigh over the moon)
+boolean fb_xor = false;
+
+void fb_dot(int x, int y)
+{
+  if (x >= 0 && x <= X_MAX && y >= 0 && y <= Y_MAX)  display[x][y] = fb_xor ? !display[x][y] : 1;
+}
+
 // a sprite from sprites.h: width, height, one word per column (bit 0 = top)
 void fb_bmp(int x, int y, const uint16_t *b)
 {
@@ -50,7 +62,7 @@ void fb_bmp(int x, int y, const uint16_t *b)
   for (byte c = 0; c < w; c++) {
     uint16_t dots = pgm_read_word_near(b + 2 + c);
     for (byte r = 0; r < h; r++)
-      if (dots & (1u << r))  fb_set(x + c, y + r, 1);
+      if (dots & (1u << r))  fb_dot(x + c, y + r);
   }
 }
 
@@ -239,16 +251,33 @@ boolean special_poll()
 
 /*** the special animations (each returns true if stopped by a button) ***/
 
-boolean sp_comet()
+// Santa's sleigh: a reindeer, the reins, Santa waving (inverted when fb_xor is on)
+void fb_sleigh(int x, int y, byte i)
 {
-  for (int s = 0; s < 50; s++) {
+  fb_bmp(x, y + 2, ((i / 2) & 1) ? SPR_DEER1 : SPR_DEER0);
+  for (byte k = 0; k < 5; k++)  fb_dot(x + 6 + k, y + 5 + (k >= 2));     // the reins
+  fb_bmp(x + 10, y, SPR_SANTA);
+  byte a = ((i / 2) & 1) * 2;                                            // the arm waves
+  for (byte k = a; k < a + 2; k++)
+    fb_dot(x + 10 + pgm_read_byte_near(&SANTA_ARM[k][0]), y + pgm_read_byte_near(&SANTA_ARM[k][1]));
+}
+
+// Santa's sleigh in a sky of twinkling stars, or in front of the full moon
+boolean sp_santa(boolean moon)
+{
+  for (int s = 0; s < 52; s++) {
     fb_clear();
-    int x = 26 - s, y = s / 6 - 3;
-    for (byte k = 0; k < 12; k++) {          // a 3-row tail, sparser towards its end
-      int tx = x + 9 + k * 8 / 5, ty = y + 3 - k * 9 / 20;
-      for (byte w = 0; w < 3; w++)  if (random(14) >= k)  fb_set(tx, ty + w, 1);
+    if (moon) {
+      for (byte x = 0; x <= X_MAX; x++)
+        for (byte y = 0; y <= Y_MAX; y++)
+          if ((x - 15) * (x - 15) + (y - 7) * (y - 7) < 44)  display[x][y] = 1;
     }
-    fb_bmp(x, y, ((s / 2) & 1) ? SPR_STAR9B : SPR_STAR9A);   // the star twinkles
+    else
+      for (byte k = 0; k < sizeof(SKY_STARS) / 2; k++)
+        if ((s + k * 3) % 7)  fb_set(pgm_read_byte_near(&SKY_STARS[k][0]), pgm_read_byte_near(&SKY_STARS[k][1]), 1);
+    fb_xor = moon;
+    fb_sleigh((moon ? 26 : 24) - s, (moon ? 4 : 3) + (int8_t)pgm_read_byte_near(&BOB8[(s / 2) % 8]), s);
+    fb_xor = false;
     if (sp_frame(150))  return true;
   }
   return false;
@@ -268,20 +297,29 @@ boolean sp_tree(const DateTime& t)
   return false;
 }
 
+// the nativity under a lean-to; the comet flies in from the top right with
+// its tail and stops above it, twinkling
 boolean sp_nativity()
 {
-  for (byte i = 0; i < 40; i++) {
+  for (byte i = 0; i < 44; i++) {
     fb_clear();
-    fb_line(0, 10, 8, 3);  fb_line(8, 3, 16, 10);  fb_line(1, 9, 15, 9);   // roof and beam
-    for (byte y = 10; y < 15; y++) { fb_set(2, y, 1);  fb_set(14, y, 1); }
+    fb_line(0, 5, 15, 9);                                           // the roof
+    for (byte x = 1; x < 15; x += 2)  fb_set(x, 7 + (x * 4 + 7) / 15, 1);   // straw
+    for (byte y = 7; y < 15; y++)  fb_set(2, y, 1);                  // posts
+    for (byte y = 10; y < 15; y++)  fb_set(14, y, 1);
     for (byte x = 0; x <= X_MAX; x++)  fb_set(x, 15, 1);
     fb_bmp(4, 10, SPR_JOSEPH);
-    fb_bmp(11, 10, SPR_MARY);
     fb_bmp(7, 12, SPR_MANGER);
-    fb_bmp(14, 0, ((i / 2) & 1) ? SPR_STAR7B : SPR_STAR7A);   // the comet twinkles
-    for (byte k = 1; k < 4; k++)  if (random(10) < 7)  fb_set(20 + k, 3 - k + random(3), 1);
-    if (i % 4 < 2)  fb_set(8, 6, 1);       // lantern
-    if (sp_frame(250))  return true;
+    fb_bmp(10, 10, SPR_MARY);
+    byte k = min(i, 14);
+    boolean flying = i < 14;
+    int x = 30 - k, y = -4 + k * 4 / 14;
+    byte tail = flying ? 10 : 3;
+    for (byte n = 1; n <= tail; n++)
+      for (byte w = 0; w < (flying ? 2 : 1); w++)
+        if (random(tail + 2) >= n)  fb_set(x + 6 + n, y + 3 - n / 2 + w - (flying ? 0 : random(2)), 1);
+    fb_bmp(x, y, ((i / 2) & 1) ? SPR_STAR7B : SPR_STAR7A);
+    if (sp_frame(150))  return true;
   }
   return false;
 }
@@ -360,8 +398,6 @@ boolean sp_new_year(const DateTime& t)
   if (sp_fireworks(30))  return true;
   return sp_scroll(s);
 }
-
-const int8_t BOB8[8] PROGMEM = { 0, 1, 1, 1, 0, -1, -1, -1 };
 
 boolean sp_befana()
 {
@@ -525,9 +561,10 @@ void special_show(byte what)
       sp_new_year(RTC.now());
       break;
     case HOL_XMAS:
-      switch (random(3)) {
-        case 0:  sp_comet();      break;
-        case 1:  sp_tree(t);      break;
+      switch (random(4)) {
+        case 0:  sp_santa(false); break;   // in the starry sky
+        case 1:  sp_santa(true);  break;   // in front of the moon
+        case 2:  sp_tree(t);      break;
         default: sp_nativity();   break;
       }
       break;

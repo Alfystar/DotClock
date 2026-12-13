@@ -314,27 +314,64 @@ def settings_menu():
 
 
 # ---------------------------------------------------- special animations --
-STAR9 = [['....#....', '....#....', '....#....', '...###...', '#########', '...###...', '....#....', '....#....',
-          '....#....'],
-         ['#...#...#', '.#..#..#.', '...###...', '..#####..', '#########', '..#####..', '...###...', '.#..#..#.',
-          '#...#...#']]
 STAR7 = [['...#...', '...#...', '..###..', '#######', '..###..', '...#...', '...#...'],
          ['.......', '.#.#.#.', '..###..', '.#####.', '..###..', '.#.#.#.', '.......']]
 
 
-def comet():
+SANTA = ['.......##....', '......####...', '......#.#.##.', '......####.##', '#.....###.###', '#.##########.',
+         '#.#########..', '.##########..', '..#.....#....', '.###########.']
+SANTA_ARM = [[(5, 2), (4, 1)], [(5, 3), (4, 3)]]          # the arm waves: up, down
+DEER = [['.#.#...', '..#....', '.##....', '##.####', '..#####', '..#...#', '.#...#.'],
+        ['.#.#...', '..#....', '.##....', '##.####', '..#####', '..#..#.', '..#..#.']]
+SKY_STARS = [(2, 1), (9, 3), (15, 0), (21, 2), (5, 13), (19, 14), (12, 12)]
+BOB8 = [0, 1, 1, 1, 0, -1, -1, -1]
+
+
+def sleigh(f, x, y, i, xor=False):
+    """the reindeer, the reins and Santa waving; xor: inverted over the moon"""
+    def dot(a, b):
+        if 0 <= a < W and 0 <= b < H:
+            f.px[a][b] = f.px[a][b] ^ 1 if xor else 1
+    def spr(a, b, rows):
+        for j, r in enumerate(rows):
+            for k, c in enumerate(r):
+                if c == '#':
+                    dot(a + k, b + j)
+    spr(x, y + 2, DEER[(i // 2) % 2])
+    for k in range(5):
+        dot(x + 6 + k, y + 5 + (k >= 2))
+    spr(x + 10, y, SANTA)
+    for (a, b) in SANTA_ARM[(i // 2) % 2]:
+        dot(x + 10 + a, y + b)
+
+
+def santa_stars():
     fr = []
     for s in range(50):
         f = Frame()
-        x, y = 26 - s, s // 6 - 3
-        for k in range(12):
-            tx, ty = x + 9 + k * 8 // 5, y + 3 - k * 9 // 20
-            for w in range(3):
-                if rnd.randrange(14) >= k:
-                    f.p(tx, ty + w)
-        f.sprite(x, y, STAR9[(s // 2) % 2])
+        for k, (a, b) in enumerate(SKY_STARS):
+            if (s + k * 3) % 7:
+                f.p(a, b)
+        sleigh(f, 24 - s, 3 + BOB8[(s // 2) % 8], s)
         fr.append(f)
-    save("xmas_comet", fr)
+    save("xmas_santa_stars", fr)
+
+
+def in_moon(x, y):
+    return (x - 15) ** 2 + (y - 7) ** 2 < 44
+
+
+def santa_moon():
+    fr = []
+    for s in range(52):
+        f = Frame()
+        for x in range(W):
+            for y in range(H):
+                if in_moon(x, y):
+                    f.p(x, y)
+        sleigh(f, 26 - s, 4 + BOB8[(s // 2) % 8], s, xor=True)
+        fr.append(f)
+    save("xmas_santa_moon", fr)
 
 
 TREE = ['.....#.....', '....###....', '.....#.....', '....#.#....', '...#...#...', '..##...##..', '...#...#...',
@@ -362,24 +399,35 @@ MARY = ['##.', '###', '.#.', '###', '###']
 MANGER = ['.#.', '###', '#.#']
 
 
+def shed(f):
+    """the lean-to: a sloping roof with straw, on two posts"""
+    f.line(0, 5, 15, 9)
+    for x in range(1, 15, 2):
+        f.p(x, 7 + (x * 4 + 7) // 15)
+    for y in range(7, 15):
+        f.p(2, y)
+    for y in range(10, 15):
+        f.p(14, y)
+    for x in range(W):
+        f.p(x, 15)
+    f.sprite(4, 10, JOSEPH)
+    f.sprite(7, 12, MANGER)
+    f.sprite(10, 10, MARY)
+
+
 def nativity():
+    """the comet flies in from the top right with its tail and stops over the shed"""
     fr = []
-    for i in range(30):
-        f = Frame()
-        f.line(0, 10, 8, 3); f.line(8, 3, 16, 10); f.line(1, 9, 15, 9)
-        for y in range(10, 15):
-            f.p(2, y); f.p(14, y)
-        for x in range(W):
-            f.p(x, 15)
-        f.sprite(4, 10, JOSEPH)
-        f.sprite(11, 10, MARY)
-        f.sprite(7, 12, MANGER)
-        f.sprite(14, 0, STAR7[(i // 2) % 2])
-        for k in range(1, 4):                                     # its tail
-            if rnd.randrange(10) < 7:
-                f.p(20 + k, 3 - k + rnd.randrange(3))
-        if i % 4 < 2:
-            f.p(8, 6)                                             # lantern
+    for i in range(44):
+        f = Frame(); shed(f)
+        k = min(i, 14)
+        x, y = 30 - k, -4 + k * 4 // 14
+        tail = 10 if i < 14 else 3
+        for n in range(1, tail + 1):
+            for w in range(2 if i < 14 else 1):
+                if rnd.randrange(tail + 2) >= n:
+                    f.p(x + 6 + n, y + 3 - n // 2 + w - (0 if i < 14 else rnd.randrange(2)))
+        f.sprite(x, y, STAR7[(i // 2) % 2])
         fr.append(f)
     save("xmas_nativity", fr)
 
@@ -570,7 +618,7 @@ def c_points(name, pts):
 
 def write_header(path):
     g = GAME_SPRITES
-    sprites = [("SPR_STAR9A", STAR9[0]), ("SPR_STAR9B", STAR9[1]), ("SPR_STAR7A", STAR7[0]), ("SPR_STAR7B", STAR7[1]), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
+    sprites = [("SPR_SANTA", SANTA), ("SPR_DEER0", DEER[0]), ("SPR_DEER1", DEER[1]), ("SPR_STAR7A", STAR7[0]), ("SPR_STAR7B", STAR7[1]), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
                ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M),
                ("SPR_BUNNY0", BUNNY[0]), ("SPR_BUNNY1", BUNNY[1]), ("SPR_EGG", EGG),
                ("SPR_PUMPKIN", PUMPKIN), ("SPR_GHOST_BIG0", GHOST_BIG[0]), ("SPR_GHOST_BIG1", GHOST_BIG[1]),
@@ -581,7 +629,8 @@ def write_header(path):
     lines = ["// Generated by docs/animations.py --header: do not edit, change the sprites there.",
              "// Each sprite: width, height, then one word per column, bit 0 = top row.", "#pragma once", ""]
     lines += [c_sprite(n, r) for n, r in sprites]
-    lines += ["", c_points("TREE_LIGHTS", TREE_LIGHTS), c_points("PUMPKIN_FACE", PUMPKIN_FACE)]
+    lines += ["", c_points("TREE_LIGHTS", TREE_LIGHTS), c_points("PUMPKIN_FACE", PUMPKIN_FACE),
+              c_points("SKY_STARS", SKY_STARS), c_points("SANTA_ARM", SANTA_ARM[0] + SANTA_ARM[1])]
     open(path, "w").write("\n".join(lines) + "\n")
     print("header written to", path)
 
@@ -592,6 +641,6 @@ if __name__ == "__main__":
         sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
     for fn in (big_time, basic_date_time, game_time, game_themes, pong_time, analog_dot_time, settings_menu,
-               comet, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday):
+               santa_stars, santa_moon, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday):
         fn()
     print("GIFs written to", OUT)

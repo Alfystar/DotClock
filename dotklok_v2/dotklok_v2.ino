@@ -28,7 +28,7 @@
 /*** DEFINES AND GLOBAL VARIABLES ***/
 
 boolean DEBUG=false ; // can be forced true by pressing B4 during setup
-boolean PAUSE=false; // if true, use B5 to pause the clock for taking photographs
+const boolean PAUSE=false; // if true, use B5 to pause the clock for taking photographs
 
 int animation=1;
 #define ani_max 5

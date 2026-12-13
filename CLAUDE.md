@@ -60,7 +60,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 30160 B | 1042 B      | 1006 B              |
+| v2.5     | 30386 B | 1043 B      | 1005 B              |
 
 ## Architettura del firmware
 
@@ -158,7 +158,7 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- **Flash al 97 % (v2.5, ~560 B liberi)**: ogni aggiunta va compensata. Candidati: messaggi DEBUG sulla seriale, screenTest, invader/tetris/pacman.
+- **Flash al 97 % (v2.5, ~330 B liberi)**: ogni aggiunta va compensata. Candidati: messaggi DEBUG sulla seriale, screenTest, invader/tetris/pacman.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` scrive in `display[][]` senza controllare i limiti.
 

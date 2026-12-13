@@ -4,6 +4,13 @@
 // big_time()
 // put the time in 5x12 font in the middle of the screen
 // can set time in the mode, and change 12/24 hour mode
+// 12 h: a dot in the bottom left corner = AM, bottom right = PM; 24 h: no dots
+void ampm_dot(){
+  boolean pm = time_now.hour() >= 12;
+  plot(0, 15, twelve_hour && !pm);
+  plot(23, 15, twelve_hour && pm);
+}
+
 void big_time(){
 
   int shift_del=66; // delay for digit update shifting
@@ -52,7 +59,6 @@ void big_time(){
 
         // all characters need to scroll
         if(hour_now/10 != hour_prev/10){ 
-          if(DEBUG) Serial.println(F("CASE 1"));
           for(int y=0; y<=Y_MAX+1; y++){
             // new characters coming in
             if(twelve_hour && hour_now==1){ // going from 12 to 1
@@ -81,24 +87,13 @@ void big_time(){
               plot(x,y,0);
               plot(x,y+1,0);
             }
-            // fix the am/pm dot
-            if(twelve_hour){
-              if(time_now.hour() < 12){
-                plot(0,15,1);
-                plot(23,15,0);
-              }
-              else{
-                plot(0,15,0);
-                plot(23,15,1);
-              }
-            }            
+            ampm_dot(); // fix the am/pm dot
             if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
         }
         
         // hours ones and minutes need to scroll
         else if(hour_now%10 != hour_prev%10){ 
-          if(DEBUG) Serial.println(F("CASE 2"));
           for(int y=0; y<=Y_MAX+1; y++){
             // new characters coming in
             if(twelve_hour && hour_now<10){ // single digit hour
@@ -127,17 +122,7 @@ void big_time(){
               plot(x,y,0);
               plot(x,y+1,0);
             }
-            // fix the am/pm dot
-            if(twelve_hour){
-              if(time_now.hour() < 12){
-                plot(0,15,1);
-                plot(23,15,0);
-              }
-              else{
-                plot(0,15,0);
-                plot(23,15,1);
-              }
-            }
+            ampm_dot(); // fix the am/pm dot
             if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
         }
@@ -158,17 +143,7 @@ void big_time(){
               plot(x,y,0);
               plot(x,y+1,0);
             }
-            // fix the am/pm dot
-            if(twelve_hour){
-              if(time_now.hour() < 12){
-                plot(0,15,1);
-                plot(23,15,0);
-              }
-              else{
-                plot(0,15,0);
-                plot(23,15,1);
-              }
-            }
+            ampm_dot(); // fix the am/pm dot
             if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
         }
@@ -187,47 +162,15 @@ void big_time(){
               plot(x,y,0);
               plot(x,y+1,0);
             }
-            // fix the am/pm dot
-            if(twelve_hour){
-              if(time_now.hour() < 12){
-                plot(0,15,1);
-                plot(23,15,0);
-              }
-              else{
-                plot(0,15,0);
-                plot(23,15,1);
-              }
-            }
+            ampm_dot(); // fix the am/pm dot
             if( anim_wait(shift_del) )  return; // v2: non-blocking
           }
-        }
-                                 
-        if(DEBUG){
-          Serial.print(time_now.hour(), DEC);
-          Serial.print(':');
-          Serial.print(time_now.minute(), DEC);
-          Serial.print(':');
-          Serial.print(time_now.second(), DEC);
-          Serial.println();
         }
       }
 
       // change AM/PM indicator if needed
       if( ( time_now.hour() != time_prev.hour() ) || power_up ){
-        if(twelve_hour){
-          if(time_now.hour() < 12){
-            plot(0,15,1);
-            plot(23,15,0);
-          }
-          else{
-            plot(0,15,0);
-            plot(23,15,1);
-          }
-        }
-        else{
-          plot(0,15,0);
-          plot(23,15,0);
-        }
+        ampm_dot();
       }
 
       // update the previous time for comparison
@@ -265,16 +208,7 @@ void big_time(){
         puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
         time_prev = time_now;
       }
-      if(twelve_hour){
-        if(time_now.hour()<12){
-          plot(0,15,1);
-          plot(23,15,0);
-        }
-        else{
-          plot(0,15,0);
-          plot(23,15,1);
-        }
-      }
+      if(twelve_hour)  ampm_dot();
     }
 
     // set minutes

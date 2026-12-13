@@ -2,8 +2,9 @@
 // Each sprite: width, height, then one word per column, bit 0 = top row.
 #pragma once
 
-const uint16_t SPR_STAR9A[] PROGMEM = { 9, 9, 0x0010, 0x0010, 0x0010, 0x0038, 0x01FF, 0x0038, 0x0010, 0x0010, 0x0010 };
-const uint16_t SPR_STAR9B[] PROGMEM = { 9, 9, 0x0111, 0x0092, 0x0038, 0x007C, 0x01FF, 0x007C, 0x0038, 0x0092, 0x0111 };
+const uint16_t SPR_SANTA[] PROGMEM = { 13, 10, 0x0070, 0x0280, 0x03E0, 0x02E0, 0x02E0, 0x02E0, 0x02FE, 0x02FB, 0x03FF, 0x02EA, 0x02F4, 0x023C, 0x0018 };
+const uint16_t SPR_DEER0[] PROGMEM = { 7, 7, 0x0008, 0x004D, 0x0036, 0x0019, 0x0018, 0x0058, 0x0038 };
+const uint16_t SPR_DEER1[] PROGMEM = { 7, 7, 0x0008, 0x000D, 0x0076, 0x0019, 0x0018, 0x0078, 0x0018 };
 const uint16_t SPR_STAR7A[] PROGMEM = { 7, 7, 0x0008, 0x0008, 0x001C, 0x007F, 0x001C, 0x0008, 0x0008 };
 const uint16_t SPR_STAR7B[] PROGMEM = { 7, 7, 0x0000, 0x002A, 0x001C, 0x003E, 0x001C, 0x002A, 0x0000 };
 const uint16_t SPR_TREE[] PROGMEM = { 11, 15, 0x3200, 0x2B00, 0x24A0, 0x2070, 0x600A, 0x6007, 0x600A, 0x2070, 0x24A0, 0x2B00, 0x3200 };
@@ -37,3 +38,5 @@ const uint16_t SPR_G_ROCKET0[] PROGMEM = { 9, 5, 0x0004, 0x000E, 0x001F, 0x001F,
 
 const uint8_t TREE_LIGHTS[][2] PROGMEM = { {5,4}, {4,6}, {6,6}, {3,8}, {5,8}, {7,8}, {2,10}, {4,10}, {6,10}, {8,10}, {3,12}, {5,11}, {7,12}, {9,12}, {1,12} };
 const uint8_t PUMPKIN_FACE[][2] PROGMEM = { {4,4}, {3,5}, {4,5}, {5,5}, {8,4}, {7,5}, {8,5}, {9,5}, {3,7}, {5,7}, {7,7}, {9,7}, {4,8}, {6,8}, {8,8} };
+const uint8_t SKY_STARS[][2] PROGMEM = { {2,1}, {9,3}, {15,0}, {21,2}, {5,13}, {19,14}, {12,12} };
+const uint8_t SANTA_ARM[][2] PROGMEM = { {5,2}, {4,1}, {5,3}, {4,3} };
