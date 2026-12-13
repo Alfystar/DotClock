@@ -59,15 +59,22 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 29074 B | 1122 B      | 926 B               |
+| v2.0     | 29074 B | 1122 B      | 926 B               |
+| v2.5     | 30062 B | 1042 B      | 1006 B              |
 
 ## Architettura del firmware
 
 - `loop()` fa solo uno `switch(animation)`. Ogni animazione (`time_animations.ino`) contiene il **proprio** `do{...}while(1)`:
   legge l'RTC, ridisegna, controlla i pulsanti ed esce con `return` quando `change_animation()` o `midnight_random()` lo richiedono.
-- Le 12 animazioni sono, in ordine: big_time, basic_date_time, game_time, pong_time, float_time, seconds_time, percent_time,
-  column_time, random_dot_time, analog_dot_time, binary_year_time, scroll_time. Le funzioni morse_time, relative_column_time,
-  accumulator_time e basic_time sono codice morto, che l'LTO elimina.
+- v2.5: le animazioni sono 5, in ordine: big_time, basic_date_time, game_time, pong_time, analog_dot_time (`ani_max 5`).
+  Le altre 7 (float, seconds, percent, column, random_dot, binary_year, scroll_time) e il codice morto sono stati tolti:
+  stanno nel tag git `v2.0`. Tutte mostrano anche la data (big/game/pong: `show_date()` al secondo 30; basic e analog fissa).
+- Feste e compleanni (`specials.ino`): `special_poll()`, chiamata da `change_animation()` una volta al secondo, imposta
+  `special_pending` e fa uscire l'animazione; `loop()` chiama `special_show()` e poi riparte l'animazione.
+  Ogni 15 min (5 nel giorno della festa) ai secondi 15–25; conto alla rovescia il 31/12 alle 23:59:50. Periodi in `holiday_today()`
+  (Pasqua cattolica e ortodossa calcolate, da 2 settimane prima a Pasquetta). Compleanni: tabella `birthdays[]` in `dotklok_v2.ino`.
+  Le animazioni speciali disegnano in `display[][]` e `fb_flush()` invia solo i pixel cambiati. Un tasto le interrompe.
+- Sprite: `sprites.h` è **generato** da `docs/animations.py --header` (stessi disegni delle GIF di `docs/ANIMATIONS.md`): non modificarlo a mano.
 - Display: `plot(x,y,val)` aggiorna `ht1632_shadowram` e invia subito un nibble all'HT1632 in bit-bang su PORTB
   (pin 9 = data, 10 = wrclk, 11 = cs; profilo `REV_1`, `SURE_NEW=1`).
   `display[24][16]` (384 B) è un buffer di frame usato solo da alcune animazioni.
@@ -83,7 +90,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 - Ora legale: `RTC` è un `LocalRTC` che avvolge il DS1307. Il DS1307 tiene sempre l'ora solare; `now()` aggiunge 1 h col calendario UE
   se `dst_enabled`, `adjust()` riceve l'ora locale. Verificato contro Europe/Rome 2024–2030. Impostazioni (12/24, ora legale) nella
   NVRAM del DS1307 (byte 0 magic 0xD7, byte 1 flag), non in EEPROM. big_time ogni minuto al secondo 30
-  chiama `show_date()` (calendario 3 s); analog_dot_time chiama `show_calendar_big()` (giorno 5x12, mese/anno a lato). scroll_time è in italiano (parole in PROGMEM) e ha una frase per la data.
+  chiama `show_date()` (calendario 3 s).
   Con B4 premuto all'accensione si entra in DEBUG (seriale a 57600).
 - All'avvio mostra la versione `REV[0].REV[2]` per 1 s: è la scritta "1.5" che compare a ogni reset.
 
@@ -146,16 +153,14 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 - 2026-12-12/13, da ciabatta USB su big_time: 2–3 reset in una notte, tutti T=2, J=0, SSS=444, AA=01 → reset hardware con alimentazione
   presente (calo breve del 5 V sotto il BOD o disturbo sul pin RESET), non firmware. Prove suggerite: altro alimentatore, collegamento
   5 V saldato, elettrolitico 470–1000 µF su 5 V, 4,7–10 nF tra RESET e GND.
-- L'utente lo tiene alimentato da USB. Prossimi test: qualche ora su big_time, poi game_time (3), scroll_time (12), pong_time (4).
+- L'utente lo tiene alimentato da USB. Prossimi test: qualche ora su big_time, poi game_time (3) e pong_time (4).
 
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- **Flash al 94 % (~1,8 KB liberi)**: per funzioni grandi servirà fare spazio (codice morto, animazioni).
-
-- `binary_year_time`: `!time_now.year()%400` ha la precedenza sbagliata (il calcolo dell'anno bisestile non funziona) e `time_now.hour()*3600` va in overflow su `int` dalle 10 in poi.
+- **Flash al 97 % (v2.5, ~650 B liberi)**: ogni aggiunta va compensata. Candidati: messaggi DEBUG sulla seriale, screenTest, invader/tetris/pacman.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
-- `bufchar_4x7` e `scroll_text` scrivono in `display[][]` senza controllare i limiti.
+- `bufchar_4x7` scrive in `display[][]` senza controllare i limiti.
 
 ## Convenzioni
 

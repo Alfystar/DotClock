@@ -2,6 +2,7 @@
 """Animated GIF previews of the DOTKLOK v2.5 animations, for docs/ANIMATIONS.md.
 
   cd docs && python3 animations.py img/anim
+  cd docs && python3 animations.py --header ../dotklok_v2/sprites.h   # sprite tables for the firmware
 
 Every frame is a 24x16 LED matrix drawn with the firmware's own fonts and
 sprites (copied from dotklok_v2/fonts.h and src/ht1632/font.h), so what you
@@ -209,12 +210,20 @@ GAME_SPRITES = {
                 '.#####..#######..', '#....#...######..', '#....#..##....#..']],
     "befana": [['...#......', '..###.....', '.#####....', '..#.#.....', '.#####..##', '##########', '..#.#...##'],
                ['...#......', '..###.....', '.#####....', '..#.#.....', '.#####..##', '##########', '.#...#..##']],
-    "bunny": [['#..#...', '#..#...', '#..#...', '.####..', '##.##..', '.####.#', '..###..', '.#..#..'],
-              ['.#..#..', '.#..#..', '..#.#..', '.####..', '##.##..', '.####.#', '.#####.', '#....#.']],
+    "bunny": None,          # filled in below: BUNNY mirrored (it walks right to left)
     "cake": [['.#.#.#.', '.#.#.#.', '#######', '#.#.#.#', '#######', '#.....#', '#######'],
              ['#..#..#', '.#.#.#.', '#######', '#.#.#.#', '#######', '#.....#', '#######']],
     "rocket": [['..##.....', '.#######.', '#########', '.#######.', '..##.....']],
 }
+
+
+BUNNY = [[".......##.##..", ".......##.##..", ".......##.##..", "........####..", ".......######.",
+          "...###.##.###.", "..#####.#####.", ".###########..", "############..", ".##########...",
+          "..#########...", "..###...###..."],
+         [".........##.##", "........##.##.", ".......##.##..", "........####..", ".......######.",
+          "..####.##.###.", ".######.#####.", "############..", "############..", ".##########...",
+          "###......###..", "##.........##."]]
+GAME_SPRITES["bunny"] = [[r[::-1] for r in fr] for fr in BUNNY]
 
 
 def rocket_trail(f, x, y0):
@@ -343,6 +352,12 @@ def tree():
     save("xmas_tree", fr)
 
 
+JOSEPH = ['.#.', '###', '.#.', '###', '###']
+MARY = ['##.', '###', '.#.', '###', '###']
+MANGER = ['.#.', '###', '#.#']
+STAR5 = ['..#..', '.###.', '#####', '.###.', '..#..']
+
+
 def nativity():
     fr = []
     for i in range(30):
@@ -352,10 +367,10 @@ def nativity():
             f.p(2, y); f.p(14, y)
         for x in range(W):
             f.p(x, 15)
-        f.sprite(4, 10, ['.#.', '###', '.#.', '###', '###'])      # Joseph
-        f.sprite(11, 10, ['##.', '###', '.#.', '###', '###'])     # Mary
-        f.sprite(7, 12, ['.#.', '###', '#.#'])                    # manger
-        f.sprite(18, 0, ['..#..', '.###.', '#####', '.###.', '..#..'])
+        f.sprite(4, 10, JOSEPH)
+        f.sprite(11, 10, MARY)
+        f.sprite(7, 12, MANGER)
+        f.sprite(18, 0, STAR5)
         for k in range(1, 6):
             if (k + i) % 3:
                 f.p(22 + k * 0.6, 1 - k * 0.5 + 2)
@@ -417,10 +432,10 @@ EGG = ['..###..', '.#...#.', '#.....#', '#.#.#.#', '##.#.##', '#.....#', '#.#.#.
 
 def easter_bunny():
     fr = []
-    for s in range(34):
+    for s in range(38):
         f = Frame()
         up = s % 4 < 2
-        f.sprite(s - 8, 6 if up else 8, GAME_SPRITES["bunny"][1 if up else 0])
+        f.sprite(s - 12, 3 if up else 3, BUNNY[1 if up else 0])
         for x in range(W):
             f.p(x, 15)
         fr.append(f)
@@ -492,29 +507,84 @@ def cake(f, flicker):
         f.p(x, 15)
 
 
+HEART_S = ['#.#', '###', '.#.']
+
+
+def gift_open(f, heart_y):
+    if heart_y is not None:
+        f.sprite(8, heart_y, HEART)
+    for x in range(6, 17):
+        for y in range(9, H):
+            f.px[x][y] = 0
+    f.sprite(6, 9, GIFT[3:])
+
+
+def side_bursts(f, k, c):
+    for b in range(2):
+        phase = (k + b * 4) % 8
+        if phase == 0:
+            c[b] = (rnd.randrange(19, 22) if b else rnd.randrange(2, 5), rnd.randrange(2, 13))
+        if phase < 6:
+            burst(f, c[b][0], c[b][1], phase * 4 / 8 * 0.9)
+
+
 def birthday():
     fr = []
     for s in range(12):                                   # the gift shakes
-        f = Frame(); f.sprite(6 + ((s % 2) * 2 - 1 if s > 5 else 0), 6, GIFT); fr.append(f)
-    for k in range(22):                                   # the lid pops, confetti and a heart
+        f = Frame(); x = 6 + ((s % 2) * 2 - 1 if s > 5 else 0)
+        f.sprite(x, 6, GIFT[:3]); f.sprite(x, 9, GIFT[3:]); fr.append(f)
+    for k in range(9):                                    # the lid is lifted, the heart rises
+        f = Frame(); gift_open(f, 10 - k); f.sprite(6, 6 - k, GIFT[:3]); fr.append(f)
+    c = [(3, 5), (20, 9)]
+    for k in range(24):                                   # the heart beats, firecrackers on the sides
         f = Frame()
-        f.sprite(6, 10, GIFT[4:])
-        f.sprite(6, 6 - k, GIFT[:3])
-        for i in range(14):
-            a, r = i * 0.45 + k * 0.1, k * 0.9
-            f.p(11 + r * math.cos(a), 8 - r * math.sin(a) * 0.8 + k * 0.15)
-        hy = max(1, 9 - k)
-        f.sprite(8, hy, HEART)
+        if k & 2:
+            gift_open(f, 2)
+        else:
+            gift_open(f, None); f.sprite(10, 4, HEART_S)
+        f.sprite(6, -2, GIFT[:3])
+        side_bursts(f, k, c)
         fr.append(f)
-    for k in range(6):
-        f = Frame(); f.sprite(8, 1, HEART if k % 2 == 0 else HEART[:-1]); fr.append(f)
     fr += scroll_frames("AUGURI MARIO 36 ANNI!")
     for _ in range(26):                                   # then the cake
         f = Frame(); cake(f, lambda: rnd.random() < 0.7); fr.append(f)
     save("birthday", fr)
 
 
+def c_sprite(name, rows):
+    """one sprite as uint16_t words: width, height, then one word per column (bit 0 = top row)"""
+    w, h = len(rows[0]), len(rows)
+    assert all(len(r) == w for r in rows) and h <= 16, name
+    cols = [sum(1 << y for y in range(h) if rows[y][x] == '#') for x in range(w)]
+    return "const uint16_t %s[] PROGMEM = { %d, %d, %s };" % (name, w, h, ", ".join("0x%04X" % c for c in cols))
+
+
+def c_points(name, pts):
+    return "const uint8_t %s[][2] PROGMEM = { %s };" % (name, ", ".join("{%d,%d}" % p for p in pts))
+
+
+def write_header(path):
+    g = GAME_SPRITES
+    sprites = [("SPR_STAR7", STAR7), ("SPR_STAR5", STAR5), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
+               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_S", HEART_S),
+               ("SPR_BUNNY0", BUNNY[0]), ("SPR_BUNNY1", BUNNY[1]), ("SPR_EGG", EGG),
+               ("SPR_PUMPKIN", PUMPKIN), ("SPR_GHOST_BIG0", GHOST_BIG[0]), ("SPR_GHOST_BIG1", GHOST_BIG[1]),
+               ("SPR_JOSEPH", JOSEPH), ("SPR_MARY", MARY), ("SPR_MANGER", MANGER)]
+    for name, frames in g.items():
+        for i, fr in enumerate(frames):
+            sprites.append(("SPR_G_%s%d" % (name.upper(), i), fr))
+    lines = ["// Generated by docs/animations.py --header: do not edit, change the sprites there.",
+             "// Each sprite: width, height, then one word per column, bit 0 = top row.", "#pragma once", ""]
+    lines += [c_sprite(n, r) for n, r in sprites]
+    lines += ["", c_points("TREE_LIGHTS", TREE_LIGHTS), c_points("PUMPKIN_FACE", PUMPKIN_FACE)]
+    open(path, "w").write("\n".join(lines) + "\n")
+    print("header written to", path)
+
+
 if __name__ == "__main__":
+    if OUT == "--header":
+        write_header(sys.argv[2])
+        sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
     for fn in (big_time, basic_date_time, game_time, game_themes, pong_time, analog_dot_time, settings_menu,
                comet, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday):

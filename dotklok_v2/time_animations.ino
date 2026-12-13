@@ -1,173 +1,5 @@
-// TIME ANIMATION FUNCTIONS
-
-// basic_time()
-// put the time in 4x7 font in the middle of the screen
-// a dot moves around the time, one place/second
-// can set time in the mode, and change 12/24 hour mode
-void basic_time(){
-  
-  byte pend_x=0;
-  byte pend_y=3;
-  
-  boolean power_up=true;
-
-  ht1632_clear();
-
-  do{ // exits based on button press (checked later in loop)
-
-    time_now = RTC.now();
-
-    /* UPDATE DISPLAY */
-    if( ( time_now.second() != time_prev.second() ) || power_up ) {
-      
-      if( midnight_random() && !power_up )  return;
-
-      // update pendulum cursor
-      plot(pend_x, pend_y, 0);
-
-      if(pend_y==0+2) { // top row
-        if(pend_x<X_MAX)  pend_x++;
-        else              pend_y++;
-      }
-      else if(pend_x==X_MAX) { // right column
-        if(pend_y<Y_MAX-3)  pend_y++;
-        else                pend_x--;
-      }
-      else if (pend_y==Y_MAX-3) { // bottom row
-        if(pend_x>0)  pend_x--;
-        else          pend_y--;
-      }
-      else if (pend_x==0) { // left column
-        if(pend_y>0+2)   pend_y--;
-        else             pend_x++;
-      }
-
-      plot(pend_x, pend_y, 1);
-
-      // update time display if a minute has passed
-      if( ( time_now.minute() != time_prev.minute() ) || power_up ){
-        
-        puttime_4x7(2,4,13,4,time_now.hour(),time_now.minute());
-                                 
-        if(DEBUG){
-          Serial.print(time_now.hour(), DEC);
-          Serial.print(':');
-          Serial.print(time_now.minute(), DEC);
-          Serial.print(':');
-          Serial.print(time_now.second(), DEC);
-          Serial.println();
-        }
-      }
-
-      // change AM/PM indicator if needed
-      if( ( time_now.hour() != time_prev.hour() ) || power_up ){
-        if(twelve_hour){
-          if(time_now.hour() < 12){
-            plot(0,14,1);
-            plot(23,14,0);
-          }
-          else{
-            plot(0,14,0);
-            plot(23,14,1);
-          }
-        }
-        else{
-          plot(0,14,0);
-          plot(23,14,0);
-        }
-      }
-
-      // update the previous time for comparison
-      time_prev = time_now;
-      power_up=false;
-
-    } // end if now.sec != prev.sec
-
-    /* CHECK BUTTONS (return to main loop if necessary) */
-
-    if( change_animation() )  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-    
-    // set hours
-    if(b1.isPressed()){
-      if(b3.uniquePress()){
-        if(time_now.hour()==0)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), 23, time_now.minute(), 0 ) );
-        else                    RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour()-1, time_now.minute(), 0 ) );
-        time_now=RTC.now();
-        puttime_4x7(2,4,13,4,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-      if(b4.uniquePress()){
-        if(time_now.hour()==23)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), 0, time_now.minute(), 0 ) );
-        else                     RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour()+1, time_now.minute(), 0 ) );
-        time_now=RTC.now();
-        puttime_4x7(2,4,13,4,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-      if(twelve_hour){
-        if(time_now.hour()<12){
-          plot(0,14,1);
-          plot(23,14,0);
-        }
-        else{
-          plot(0,14,0);
-          plot(23,14,1);
-        }
-      }
-    }
-
-    // set minutes
-    if(b2.isPressed()){
-      if(b3.uniquePress()){
-        if(time_now.minute()==0)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 59, time_now.second() ) );
-        else                      RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()-1, time_now.second() ) );
-        time_now=RTC.now();
-        puttime_4x7(2,4,13,4,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-      if(b4.uniquePress()){
-        if(time_now.minute()==59)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 0, time_now.second() ) );
-        else                       RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()+1, time_now.second() ) );
-        time_now=RTC.now();
-        puttime_4x7(2,4,13,4,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-    }
-    
-    // change 12/24 hour mode
-    if( b1.isPressed() && b2.isPressed() ){
-      if( b1.uniquePress() || b2.uniquePress() ){
-        b1_time=millis()+1000; // set time to 1 second after initial press
-      }
-      else if(b1_time < millis()){ // toggle 12hour flag if buttons held down for more than a second, then update display
-        if(twelve_hour){
-          twelve_hour=false;
-          plot(0,14,0);
-          plot(23,14,0);
-        } 
-        else{
-          twelve_hour=true;
-          if(time_now.hour()<12){
-            plot(0,14,1);
-            plot(23,14,0);
-          }
-          else{
-            plot(0,14,0);
-            plot(23,14,1);
-          }
-        }
-        b1_time=millis()+1000;
-        time_now=RTC.now();
-        puttime_4x7(2,4,13,4,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-    }
-    
-  }
-  while(1);
-
-} // end basic_time()
+// TIME ANIMATION FUNCTIONS (v2.5: big_time, basic_date_time, game_time, pong_time, analog_dot_time;
+// the others are in the v2.0 tag)
 
 // big_time()
 // put the time in 5x12 font in the middle of the screen
@@ -177,6 +9,7 @@ void big_time(){
   int shift_del=66; // delay for digit update shifting
   boolean power_up=true;
   byte date_min=255; // minute the date was last shown
+  byte bar_s=255;    // v2.5: second shown by the seconds bar (255 = redraw)
 
   ht1632_clear();
 
@@ -400,8 +233,15 @@ void big_time(){
       // update the previous time for comparison
       time_prev = time_now;
       power_up=false;
+      bar_s=255; // the digit scrolling also clears the bottom row
 
     } // end if now.min != prev.min
+
+    // v2.5: seconds bar on the bottom row (x 1-22: 0 and 23 are the AM/PM dots)
+    if( time_now.second() != bar_s ){
+      bar_s = time_now.second();
+      seconds_bar(1, 22, bar_s);
+    }
 
     /* CHECK BUTTONS (return to main loop if necessary) */
 
@@ -463,538 +303,63 @@ void big_time(){
 } // end big_time()
 
 // basic_date_time
-// show the full date and time in 3x5 font
-// can change date in this mode
+// v2.5: the date on the top row (dd/mm/yy, 3x5), the time in 4x7 below and
+// a seconds bar on the bottom row. The date is set in the settings menu.
 void basic_date_time(){
-  
-  boolean power_up=true;
-  
-  byte pend_x;
-  byte pend_y;
-  byte hour;
 
-  // display init
+  boolean power_up=true;
+
   ht1632_clear();
-  
-  // plot the slashes and colons
-  plot(7,3,1);
-  plot(7,4,1);
-  plot(7,5,1);
-  plot(7,10,1);
-  plot(7,12,1);
-  plot(16,3,1);
-  plot(16,4,1);
-  plot(16,5,1);
-  plot(16,10,1);
-  plot(16,12,1);
-  
+
+  // slashes and colon
+  for(byte i=0; i<2; i++){
+    byte x = 6 + 9*i;
+    plot(x,3,1); plot(x,4,1); plot(x+1,2,1); plot(x+2,0,1); plot(x+2,1,1);
+  }
+  plot(11,9,1); plot(11,11,1);
+
   /* TIME LOOP */
   do{
 
     time_now=RTC.now();
-    
-    /* UPDATE DISPLAY */
 
-    // check if a second has passed
     if( ( time_now.second() != time_prev.second() ) || power_up ) {
-      
+
       if( !power_up && midnight_random() )  return;
       power_up=false;
-      
-      // date
-      putchar_3x5(0,2,(time_now.year()%100)/10);
-      putchar_3x5(3,2,time_now.year()%10);
-      putchar_3x5(9,2,time_now.month()/10);
-      putchar_3x5(12,2,time_now.month()%10);
-      putchar_3x5(18,2,time_now.day()/10);
-      putchar_3x5(21,2,time_now.day()%10);
-      
-      // time
-      if(twelve_hour){
-        hour=time_now.hour();
-        if(hour>12)  hour-=12;
-        if(hour==0)  hour=12;
-        if(hour<10)    putchar_3x5(0,9,' ');
-        else           putchar_3x5(0,9,hour/10);
-        putchar_3x5(3,9,hour%10);
-      }
-      else{
-        putchar_3x5(0,9,time_now.hour()/10);
-        putchar_3x5(3,9,time_now.hour()%10);
-      }
-      putchar_3x5(9,9,time_now.minute()/10);
-      putchar_3x5(12,9,time_now.minute()%10);
-      putchar_3x5(18,9,time_now.second()/10);
-      putchar_3x5(21,9,time_now.second()%10);
-      
+
+      putchar_3x5(0,0,'0'+time_now.day()/10);
+      putchar_3x5(3,0,'0'+time_now.day()%10);
+      putchar_3x5(9,0,'0'+time_now.month()/10);
+      putchar_3x5(12,0,'0'+time_now.month()%10);
+      putchar_3x5(18,0,'0'+(time_now.year()%100)/10);
+      putchar_3x5(21,0,'0'+time_now.year()%10);
+
+      puttime_4x7(1,7,13,7,time_now.hour(),time_now.minute());
+
+      seconds_bar(0, 24, time_now.second());
+
       time_prev = time_now;
-                  
-    } // end if prev_sec != now_sec
-    
-    /* CHECK BUTTONS (return from to main loop if necessary) */
+    }
 
     if( change_animation() )  return;
-    
+
     while( PAUSE && b5.isPressed( )); // pause mode for photos
 
-    // v2: the year is now set in the settings menu (B1+B2 held 1 s)
-
-    // set month
-    if(b1.isPressed()){
-      if(b3.uniquePress()){
-        if(time_now.month()==1)  RTC.adjust( DateTime(time_now.year(), 12, time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        else                     RTC.adjust( DateTime(time_now.year(), time_now.month()-1, time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        time_now=RTC.now();
-        putchar_3x5(9,2,time_now.month()/10);
-        putchar_3x5(12,2,time_now.month()%10);
-        time_prev = time_now;
-      }
-      if(b4.uniquePress()){
-        if(time_now.month()==12)  RTC.adjust( DateTime(time_now.year(), 1, time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        else                      RTC.adjust( DateTime(time_now.year(), time_now.month()+1, time_now.day(), time_now.hour(), time_now.minute(), time_now.second() ) );
-        time_now=RTC.now();
-        putchar_3x5(9,2,time_now.month()/10);
-        putchar_3x5(12,2,time_now.month()%10);
-        time_prev = time_now;
-      }
-    }
-
-    // set day
-    if(b2.isPressed()){
-      if(b3.uniquePress()){
-        if(time_now.day()==1)  RTC.adjust( DateTime(time_now.year(), time_now.month(), 31, time_now.hour(), time_now.minute(), time_now.second() ) );
-        else                   RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day()-1, time_now.hour(), time_now.minute(), time_now.second() ) );
-        time_now=RTC.now();
-        putchar_3x5(18,2,time_now.day()/10);
-        putchar_3x5(21,2,time_now.day()%10);
-        time_prev = time_now;
-      }
-      if(b4.uniquePress()){
-        if(time_now.day()==31)  RTC.adjust( DateTime(time_now.year(), time_now.month(), 1, time_now.hour(), time_now.minute(), time_now.second() ) );
-        else                    RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day()+1, time_now.hour(), time_now.minute(), time_now.second() ) );
-        time_now=RTC.now();
-        putchar_3x5(18,2,time_now.day()/10);
-        putchar_3x5(21,2,time_now.day()%10);
-        time_prev = time_now;
-      }
-    }
-       
   }while(1); // end time loop
-  
+
 } // end fuction basic_date_time
-
-// column_time()
-// fill the screen up, one column/hour for 24 hours
-// one dot = 4 minutes
-// a single dot moves along the bottom (16th row) one spot / second
-void column_time(){
-
-  byte pend_x;
-  byte pend_y;
-  
-  boolean power_up=true;
-  
-  ht1632_clear();
-  
-  // init the display
-  time_now=RTC.now();
-  time_prev=time_now;
-
-  // hours
-  for(int h=0; h<time_now.hour(); h++){
-    for(int m=0; m<Y_MAX; m++) {
-      plot(h,m,1);
-     }
-   }
-
-  // minutes
-  for(int m=0; m<time_now.minute()/4; m++){
-    plot(time_now.hour(), Y_MAX-1-m, 1);
-  }  
-
-  // seconds
-  pend_x=X_MAX;
-  pend_y=Y_MAX;
-  plot(pend_x, pend_y, 1);
-  
-  // time loop 
-  do{
-    
-    time_now=RTC.now();
-    
-    /* UPDATE DISPLAY */
-
-    // check if a second has passed
-    if(time_now.second() != time_prev.second()) {
-
-      // update pendulum cursor
-      plot(pend_x, pend_y, 0);
-
-      if(pend_x==X_MAX)  pend_x=0;
-      else               pend_x++;
-
-      // update the minutes display
-      if(time_now.minute() != time_prev.minute()) {
-        
-        if( midnight_random() && !power_up )  return; 
-        power_up=false;
-
-        for(int m=0; m<time_now.minute()/4; m++){
-          plot(time_now.hour(), Y_MAX-1-m, 1);
-        }    
-
-        // update the last minute light for the prev hour column
-        if(time_now.hour() != time_prev.hour()){
-          plot(time_prev.hour(), 0, 1);
-        }
-
-        // clear if midnight
-        if(time_now.minute()==0 && time_now.hour()==0) {
-          if( midnight_random() )  return;
-          ht1632_clear();
-        }
-      }
-
-      plot(pend_x, pend_y, 1);
-
-      time_prev = time_now;
-
-    } // end if time_now != time_prev
-    
-    /* CHECK BUTTONS */
-    if( change_animation() )  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-    
-  } while(1); // end time loop
-  
-} // end function column_time
-
-// float_time()
-// shows the hours on the left side of the screen, the minutes on the right side
-// each second the position of the hour and minute digit alternately move randomly up/down/left/right
-void float_time(){
-
-  int x_min;
-  int y_min;
-  int x_hour;
-  int y_hour;
-  
-  boolean power_up=true;
-
-  //init time
-  ht1632_clear();
-
-  x_hour=random(0,6);
-  y_hour=random(0,12);
-  x_min=random(12,18);
-  y_min=random(0,12);
-
-  time_now = RTC.now();
-  time_prev = time_now;
-
-  puttime_3x5(x_hour, y_hour, x_min, y_min, time_now.hour(), time_now.minute());
-
-  // time loop
-  do{
-
-    time_now = RTC.now();
-
-    // move one of the numebers each second, time updates automatically
-    if( time_now.second()!=time_prev.second() ){
-
-      if( midnight_random() && !power_up )  return;
-      power_up=false;
-      
-      if(time_now.second()%2){ // move the hour every other second
-        switch(random(0,4)){
-        case 0: // left
-          x_hour--;
-          break;
-        case 1: // right
-          x_hour++;
-          break;
-        case 2: // up
-          y_hour--;
-          break;
-        case 3: // down
-          y_hour++;
-          break;
-        }
-        // bound the hours
-        if(x_hour<0)     x_hour=1;
-        if(x_hour>5)     x_hour=4;
-        if(y_hour<0)     y_hour=1;
-        if(y_hour>11)    y_hour=10;        
-      }
-      else{ // move the minutes every other second
-        switch(random(0,4)){
-        case 0: // left
-          x_min--;
-          break;
-        case 1: // right
-          x_min++;
-          break;
-        case 2: // up
-          y_min--;
-          break;
-        case 3: // down
-          y_min++;
-          break;
-        }
-        // bound the minutes
-        if(x_min<12)     x_min=13;
-        if(x_min>17)     x_min=16;
-        if(y_min<0)      y_min=1;
-        if(y_min>11)     y_min=10;
-      }
-
-      // place the time in the new place (automatically updates via call to time at top of loop)
-      ht1632_clear();
-      puttime_3x5(x_hour, y_hour, x_min, y_min, time_now.hour(), time_now.minute());
-      
-      time_prev=time_now;
-
-    } // end if this sec != prev sec
-
-    /* check buttons, return if necessary */
-    if( change_animation() )  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-
-  }
-  while(1); // end time loop
-
-} // end function float_time()
-
-// seconds_time()
-// show the seconds passed since midnight along the top of screen
-// and the seconds remaining until midnight along the bottom of the screen
-void seconds_time(){
-  
-  boolean power_up=true;
-  
-  //long seconds;
-  long seconds_passed;
-  long seconds_left;
-  
-  // init time
-  ht1632_clear();
-
-  /* TIME LOOP */  
-  do{
-    
-    time_now = RTC.now();
-
-    // update each second
-    if( ( time_now.second()!=time_prev.second() ) || power_up ){
-
-      if( !power_up && midnight_random() )  return;      
-      power_up=false;
-      
-      seconds_passed = time_now.hour()*long(3600) + time_now.minute()*60 + time_now.second();
-      seconds_left = 86400 - seconds_passed;
-
-      putchar_4x7(0,0, seconds_passed/10000 + 48);
-      putchar_4x7(5,0, (seconds_passed%10000)/1000 + 48);
-      putchar_4x7(10,0, (seconds_passed%1000)/100 + 48);    
-      putchar_4x7(15,0, (seconds_passed%100)/10 + 48);
-      putchar_4x7(20,0, seconds_passed%10 + 48);
-
-      putchar_4x7(0,9, seconds_left/10000 + 48);
-      putchar_4x7(5,9, (seconds_left%10000)/1000 + 48);
-      putchar_4x7(10,9, (seconds_left%1000)/100 + 48);
-      putchar_4x7(15,9, (seconds_left%100)/10 + 48);  
-      putchar_4x7(20,9, seconds_left%10 + 48);
-      
-      time_prev = time_now;
-  
-    } // end if time_now.second != time_prev.second
-
-    /* check buttons, return if necessary */
-    if( change_animation() )  return;
-    
-    // change screen brightness
-    if(b1.isPressed() && b3.uniquePress()){
-      if(brightness<4){
-        brightness++;
-        ht1632_sendcmd(ht1632_cs1, HT1632_CMD_PWM+bright_commands[brightness]);
-      }
-    } 
-    if(b1.isPressed() && b4.uniquePress()){
-      if(brightness>0){
-        brightness--;
-        ht1632_sendcmd(ht1632_cs1, HT1632_CMD_PWM+bright_commands[brightness]);
-      }
-    }
-
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-    
-  }while(1);
-  
-} // end function seconds_time()
-
-// percent_time()
-// show the time as a percentage
-// based on minutes passed since midnight
-void percent_time(){
-  
-  boolean power_up=true;
-  
-  int minutes;
-  int percent;
-  int percent_10;
-  int percent_1;
-  int percent_tenth;
-  int percent_hundredth;
-  
-  /* INIT DISPLAY */
-  
-  ht1632_clear();
-  
-  // display decimal
-  plot(10,9,1);
-  
-  // display percent sign
-  plot(20,5,1);  plot(22,5,1);
-  plot(22,6,1);
-  plot(21,7,1);
-  plot(20,8,1);
-  plot(20,9,1);  plot(22,9,1);
-    
-  /* TIME LOOP */
-  do{
-    
-    time_now = RTC.now();
-    
-    if( ( time_now.minute() != time_prev.minute() ) || power_up ){
-      
-      if( !power_up && midnight_random() )  return;      
-      power_up=false;
-      
-      minutes = time_now.hour()*60 + time_now.minute();
-      percent = long(10000)*minutes/1440; // multiply by 10000 to avoid use of floats
-      
-      if(DEBUG)  Serial.println(minutes);
-      if(DEBUG)  Serial.println(percent);
-
-      percent_10 = percent/1000;    percent = percent%1000;
-      percent_1 = percent/100;      percent = percent%100;
-      percent_tenth = percent/10;
-      percent_hundredth = percent%10;
-  
-      putchar_3x5(2,5,percent_10);
-      putchar_3x5(6,5,percent_1);
-      putchar_3x5(12,5,percent_tenth);
-      putchar_3x5(16,5,percent_hundredth);
-      
-      //if( midnight_random() )  return;
-      
-      time_prev = time_now;
-
-    } // end if time_now.min != time_prev.min
-
-    /* CHECK BUTTONS, return if necessary */  
-    if( change_animation() )  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-            
-  }while(1);
-
-} // end function percent_time()
-
-
-// random_dot_time() 
-// screen fills up randomly one dot per 4 minutes
-void random_dot_time(){
-  
-  // declare local variables
-  
-  boolean power_up=true; // used to force time display on function startup
-  boolean done;
-  int x;
-  int y;
-  int minutes;
-  int minutes_to_go=0;
-  
-  /* INIT DISPLAY */
-  
-  clear_display();
-  
-  /* TIME LOOP */
-  do{ // exit based on button presses, checked later in loop
-  
-    time_now = RTC.now();
-    
-    // generate display based on time passed so far
-    if( power_up ){
-
-      minutes = ( time_now.hour()*60 + time_now.minute() )/4;
-      if(DEBUG) Serial.println(minutes);
-      
-      while(minutes_to_go < minutes){
-        
-        done=false;
-        do{
-          x=random(0,X_MAX+1);
-          y=random(0,Y_MAX); // don't use 16th line of display
-          if(display[x][y]==0){
-            display[x][y]=1;
-            plot(x,y,1);
-            done=true;
-          }
-        } while(!done);
-        minutes_to_go++;
-      } // end while (minutes...)
-      power_up=false;
-      time_prev=time_now;
-    } // end if(power_up);
-            
-    if( time_now.minute() != time_prev.minute() ){ // condition for update based on time change
-    
-      if( midnight_random() )  return;  // check if need to switch animation at midnight
-      
-      // animation stuff here  
-      
-      if(!(time_now.minute()%4)){
-        
-        if(time_now.minute()==0 && time_now.hour()==0)  clear_display();
-        
-        else{
-
-          done=false;
-          do{  
-            x=random(0,X_MAX+1);
-            y=random(0,Y_MAX);
-
-            if(display[x][y]==0){
-              display[x][y]=1;
-              plot(x,y,1);
-              done=true;
-            }
-          }while(!done);
-        } // end if 4th minute
-      } // end else
-  
-      // end of animation stuff    
-      
-      time_prev = time_now;
-
-    } // end if time_now.min != time_prev.min
-
-    /* CHECK BUTTONS, return if necessary */  
-    if( change_animation() )  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-            
-  }while(1);
-  
-} // end function random_dot_time
 
 // void pong_time()
 // the score of an autonomous game of pong shows the time
 // left paddle scores once an hour
 // right paddle scores once a minute
+// v2.5: the dashed net in the middle
+void draw_net()
+{
+  for(byte y=6; y<=Y_MAX; y+=2)  plot(11, y, 1);
+}
+
 void pong_time()
 {
 
@@ -1013,12 +378,15 @@ void pong_time()
   int paddle_height=4;
   int paddle_L=random(0,Y_MAX-paddle_height+1);
   int paddle_R=random(0,Y_MAX-paddle_height+1);
-  int paddle_delay=ball_delay*0.75;
+  int paddle_delay=ball_delay*3/4;
 
   byte score_L=0;
   byte score_R=0;
 
+  static byte date_min=255; // v2.5: minute the calendar was last shown
+
   ht1632_clear();
+  draw_net();
 
   // initialize the ball
   plot(ball_x_pos, ball_y_pos, 1);
@@ -1044,20 +412,21 @@ void pong_time()
     if(millis()-time_ball >= ball_delay) {
 
       plot(ball_x_pos, ball_y_pos, 0);
+      if( ball_x_pos==11 && ball_y_pos>=6 && !(ball_y_pos&1) )  plot(11, ball_y_pos, 1); // v2.5: the net
 
       // paddle hits
       if(ball_x_pos==X_MAX-1 && ball_y_pos>=paddle_R && ball_y_pos<=paddle_R+paddle_height) {
         ball_x_pos--;
         ball_x_dir=0;
         ball_delay--;
-        paddle_delay=ball_delay*0.75;
+        paddle_delay=ball_delay*3/4;
       }
 
       else if(ball_x_pos==1 && ball_y_pos>=paddle_L && ball_y_pos<=paddle_L+paddle_height) {
         ball_x_pos++;
         ball_x_dir=1;
         ball_delay--;
-        paddle_delay=ball_delay*0.75;
+        paddle_delay=ball_delay*3/4;
       }
 
       // top corner cases, paddle hit and bounce
@@ -1067,7 +436,7 @@ void pong_time()
         ball_x_dir=1;
         ball_y_dir=1;
         ball_delay--;
-        paddle_delay=ball_delay*0.75;
+        paddle_delay=ball_delay*3/4;
       }
 
       else if(ball_y_pos==0 && ball_x_pos==X_MAX-1 && paddle_R==1) {
@@ -1076,7 +445,7 @@ void pong_time()
         ball_x_dir=0;
         ball_y_dir=1;
         ball_delay--;
-        paddle_delay=ball_delay*0.75;
+        paddle_delay=ball_delay*3/4;
       }
 
       // bottome corner cases, paddle hit and bounce
@@ -1086,7 +455,7 @@ void pong_time()
         ball_x_dir=1;
         ball_y_dir=0;
         ball_delay--;
-        paddle_delay=ball_delay*0.75;
+        paddle_delay=ball_delay*3/4;
       }
 
       else if(ball_y_pos==Y_MAX && ball_x_pos==X_MAX-1 && paddle_R+paddle_height==Y_MAX-1) {
@@ -1095,7 +464,7 @@ void pong_time()
         ball_x_dir=0;
         ball_y_dir=0;
         ball_delay--;
-        paddle_delay=ball_delay*0.75;
+        paddle_delay=ball_delay*3/4;
       } 
 
       // if no paddle hits
@@ -1131,7 +500,7 @@ void pong_time()
           puttime_3x5(4,0,13,0,time_now.hour(),time_now.minute());
           //time_prev=time_now;
           ball_delay=75;
-          paddle_delay=ball_delay*0.75;
+          paddle_delay=ball_delay*3/4;
           //if(DEBUG) { Serial.print(int(score_L)); Serial.print(F(" ")); Serial.println(int(score_R)); }
           if( anim_wait(750) )  return; // v2: non-blocking
           if( midnight_random() )  return;
@@ -1150,7 +519,7 @@ void pong_time()
           puttime_3x5(4,0,13,0,time_now.hour(),time_now.minute());         
           //time_prev=time_now;
           ball_delay=75;
-          paddle_delay=ball_delay*0.75;
+          paddle_delay=ball_delay*3/4;
           if( anim_wait(750) )  return; // v2: non-blocking
           if( midnight_random() )  return;
           time_prev=time_now;
@@ -1174,6 +543,13 @@ void pong_time()
       if(millis()-time_paddle>=paddle_delay && ball_x_pos>0 && ball_x_pos<X_MAX) {
 
       time_now = RTC.now();
+
+      // v2.5: once a minute, at second 30, the calendar for 3 s, then the game starts again
+      if( time_now.second()==30 && time_now.minute()!=date_min ){
+        date_min = time_now.minute();
+        show_date(time_now);
+        return;
+      }
 
       if( time_now.minute()!=time_prev.minute() && time_now.hour()==time_prev.hour() )  next_minute=true;
       else                                                                              next_minute=false;
@@ -1252,174 +628,65 @@ void pong_time()
 
 } // end function pong_time
 
-// relative_column_time()
-// date and time mapped to height of columns, can only approximate actual time from display
-void relative_column_time(){
-
-  // declare + initialize local variables
-  
-  time_now=RTC.now();
-  time_prev=time_now;
-  
-  boolean power_up=true; // used to force time display on function startup
-  
-  byte sec_col_prev=map(time_now.second(), 0,59, 15,0);
-  
-  /* INIT DISPLAY */
-  
-  ht1632_clear();
-  
-  /* TIME LOOP */
-  do{ // exit based on button presses, checked later in loop
-    
-    time_now = RTC.now();
-    
-    if( ( time_now.second() != time_prev.second() ) || power_up ){ // condition for update based on time change, may not need power_up check if previous if(power_up) routine used
-    
-      if( !power_up && midnight_random() )  return;  // check if need to switch animation at midnight
-
-      // animation stuff here  
-       
-      if( power_up || sec_col_prev!=map(time_now.second(), 0,59, 15,0) ){
-        
-        ht1632_clear();
-      
-        for(int x=0; x<4; x++){
-          plot(x, map(time_now.year()%10, 0,9, 15,0), 1);
-        }
-        for(int x=4; x<8; x++){
-          plot(x, map(time_now.month(), 1,12, 15,0), 1);
-        }
-        for(int x=8; x<12; x++){
-          plot(x, map(time_now.day(), 1,31, 15,0), 1);
-        }
-        for(int x=12; x<16; x++){
-          plot(x, map(time_now.hour(), 0,23, 15,0), 1);
-        }
-        for(int x=16; x<20; x++){
-          plot(x, map(time_now.minute(), 0,59, 15,0), 1);
-        }
-        for(int x=20; x<24; x++){
-          plot(x, map(time_now.second(), 0,59, 15,0), 1);
-        }
-        
-        sec_col_prev=map(time_now.second(), 0,59, 15,0);
-        power_up=false; 
-      }
-
-      // end of animation stuff    
-      
-      time_prev = time_now;
-
-    } // end if time_now.min != time_prev.min
-
-    /* CHECK BUTTONS, return if necessary */  
-    if( change_animation() )  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-            
-  }while(1);
-  
-} // end function relative_column_time
-
 // analog_dot_time()
-// displays the time like an analog clock
-// a circle of dots marks the 12 hours
-// a dot on the outside of the circle marks the minutes (like the long hand on a clock)
-// and a dot on the inside marks hours (like the short hand on a clock)
-// a dot in the middle indicates PM, no dot indicates AM
-// only precise to 5 minute increments
+// v2.5: an analog clock with real hands (long = minutes, short = hours,
+// to the minute) inside 12 hour dots, and the date on the right
+// (day above, month below)
+
+// sin(i*6 degrees)*64 for i = 0..15 (a quarter of the dial)
+const uint8_t SIN64[16] PROGMEM = { 0, 7, 13, 20, 26, 32, 38, 43, 48, 52, 55, 58, 61, 63, 64, 64 };
+
+int sin60(byte i) // i = 0..59 (minutes around the dial)
+{
+  i %= 60;
+  byte q = i / 15, r = i % 15;
+  int v = pgm_read_byte_near(&SIN64[(q & 1) ? 15 - r : r]);
+  return (q >= 2) ? -v : v;
+}
+
+// end point of a hand of length len at position i (0..59), from (7,7)
+int hand_x(byte i, byte len) { int v = len * sin60(i);      return 7 + (v + (v >= 0 ? 32 : -32)) / 64; }
+int hand_y(byte i, byte len) { int v = len * sin60(i + 15); return 7 - (v + (v >= 0 ? 32 : -32)) / 64; }
+
 void analog_dot_time(){
 
-  // declare + initialize local variables
-  byte mins[2][12] = { { 12, 16, 18, 19, 18, 16, 12, 8,  6,  5, 6, 8 },
-                        { 1,  2,  4,  8,  12, 14, 15, 14, 12, 8, 4, 2 } };
-                        
-  byte hours[2][12] = { { 12, 14, 16, 17, 16, 14, 12, 10, 8,  7, 8, 10 },
-                       { 3,  4,  6,  8,  10, 12, 13, 12, 10, 8, 6, 4  } };
-                       
-  byte hour;
-                        
   boolean power_up=true; // used to force time display on function startup
-  
-  /* INIT DISPLAY */
-  
+
   ht1632_clear();
-  
-  // draw the number dots
-  //plot(12,8,1);
-  plot(12,2,1);
-  plot(15,3,1);
-  plot(17,5,1);
-  plot(18,8,1);
-  plot(17,11,1);
-  plot(15,13,1);
-  plot(12,14,1);
-  plot(9,13,1);
-  plot(7,11,1);
-  plot(6,8,1);
-  plot(7,5,1);
-  plot(9,3,1);
-  
+
   /* TIME LOOP */
   do{ // exit based on button presses, checked later in loop
-    
+
     time_now = RTC.now();
 
-    // v2: once a minute, at second 30, the big calendar for 3 s, then the
-    // animation starts again (and redraws the clock face)
-    if( !power_up && time_now.second()==30 ){
-      show_calendar_big(time_now);
-      return;
-    }
-    
-    if( ( time_now.minute() != time_prev.minute() ) || power_up ){ // condition for update based on time change
-    
+    if( ( time_now.minute() != time_prev.minute() ) || power_up ){
+
       if( !power_up && midnight_random() )  return;  // check if need to switch animation at midnight
 
-      // animation stuff here  
-      
-      // v2: was mins[X][-1] at minute 4 (out of bounds)
-      byte m5 = time_now.minute()/5;
-      plot( mins[X][(m5+11)%12], mins[Y][(m5+11)%12], 0 ); // erase the previous minute setting
-      plot( mins[X][m5],         mins[Y][m5],         1 ); // plot the new minutes setting
-      
-      if( ( time_now.hour() != time_prev.hour() ) || power_up ){
-        
-        hour = time_now.hour();
-        if( hour >= 12 ){
-          hour-=12;
-          plot(12,8,1); // plot the middle dot for PM
-        }
-        else
-        {
-          plot(12,8,0); // no middle dot for AM
-        }
-        
-        if(hour==0){
-          plot( hours[X][11], hours[Y][11], 0); // erase the previous hour setting
-          plot( hours[X][0],  hours[Y][0],  1); // plot the previous hour setting
-        }
-        else{
-          plot( hours[X][hour-1], hours[Y][hour-1], 0); // erase the previous hour setting
-          plot( hours[X][hour],   hours[Y][hour],   1); // plot the previous hour setting
-        }
-      } // end if new hour
-            
-      // end of animation stuff    
-      
+      byte m = time_now.minute();
+      byte h = (time_now.hour() % 12) * 5 + m / 12;
+
+      fb_clear();
+      for( byte i=0; i<60; i+=5 )  fb_set( hand_x(i,7), hand_y(i,7), 1 );   // hour dots
+      fb_line( 7, 7, hand_x(m,5), hand_y(m,5) );                           // minutes
+      fb_line( 7, 7, hand_x(h,3), hand_y(h,3) );                           // hours
+      fb_d35( 17, 2,  time_now.day()/10 );    fb_d35( 21, 2,  time_now.day()%10 );
+      for( byte x=17; x<=X_MAX; x++ )  fb_set( x, 8, 1 );
+      fb_d35( 17, 10, time_now.month()/10 );  fb_d35( 21, 10, time_now.month()%10 );
+      fb_flush();
+
       power_up=false;  // power_up is only true once
       time_prev = time_now;
 
     } // end if time_now.min != time_prev.min
 
-    /* CHECK BUTTONS, return if necessary */  
+    /* CHECK BUTTONS, return if necessary */
     if( change_animation() )  return;
-    
+
     while( PAUSE && b5.isPressed( )); // pause mode for photos
-            
+
   }while(1);
-  
+
 } // end function analog_dot_time()
 
 
@@ -1442,6 +709,8 @@ void game_time(){
   
   int enemy;
   int falls;
+  boolean big;
+  static byte date_min=255; // v2.5: minute the calendar was last shown
   
   /* INIT DISPLAY */
  
@@ -1455,6 +724,13 @@ void game_time(){
   do{ // exit based on button presses, checked later in loop
     
     time_now = RTC.now();
+
+    // v2.5: once a minute, at second 30, the calendar for 3 s, then the time again
+    if( time_now.second()==30 && time_now.minute()!=date_min ){
+      date_min = time_now.minute();
+      show_date(time_now);
+      return;
+    }
     
     if( time_now.minute() != time_prev.minute() ){ // condition for update based on time change
     
@@ -1467,6 +743,7 @@ void game_time(){
         //enemy=random(0,4);
         enemy=random(0,6);
         //enemy=2;
+        if( holiday_today(time_now, big) )  enemy=6; // v2.5: holiday sprite
         
         switch(enemy){
           
@@ -1490,6 +767,10 @@ void game_time(){
           
           case 5:
             if( pacman(random(45,65)) )  return;
+            break;
+
+          case 6:
+            if( game_cross(holiday_today(time_now, big)) )  return;
             break;
         } // end switch(enemy)
 
@@ -1540,564 +821,3 @@ void game_time(){
   }while(1);
   
 } // end function game_time
-
-// show the time as three scrolling rows of morse code
-// one each for hours, minutes, and seconds
-void morse_time(){
-
-  // declare + initialize local variables
-  
-  char zero[] = "1110111011101110111";
-  char one[] = "10111011101110111";
-  char two[] = "101011101110111";
-  char three[] = "1010101110111";
-  char four[] = "10101010111";
-  char five[] = "101010101";
-  char six[] = "11101010101";
-  char seven[] = "1110111010101";
-  char eight[] = "111011101110101";
-  char nine[] = "11101110111011101";
-  
-  char* digit[]={ zero, one, two, three, four, five, six, seven, eight, nine };
-
-  byte hours_frame[41];
-  byte mins_frame[41];
-  byte secs_frame[41];
-  
-  int hours_x=-41;
-  int mins_x=-41;
-  int secs_x=-41;
-  
-  int hours_y;
-  int mins_y;
-  int secs_y;
-  
-  byte hour_del=125;
-  byte min_del=125;
-  byte sec_del=125;
-  
-  unsigned long hour_prev=0;
-  unsigned long min_prev=0;
-  unsigned long sec_prev=0;
-  
-  byte pos1;
-  byte pos2;
-  
-  boolean exit_hour=false;
-  boolean exit_min=false;
-  boolean exit_sec=false;
-  
-  /* INIT DISPLAY */
-  
-  ht1632_clear();
-  
-  /* TIME LOOP */
-  do{ // exit based on button presses, checked later in loop
-    
-    // HOURS
-    if(millis()-hour_prev > hour_del){
-      
-      // create new frame if needed
-      if(hours_x<=-41){
-        
-        time_now=RTC.now();
-        if ( midnight_random() )  exit_hour=true;
-        time_prev=time_now;
-        
-        hours_x=24;
-        pos1=0;
-        pos2=0;
-        for(int i=0; i<41; i++)  hours_frame[i]=0;
-        hours_y=random(1,5);
-        time_now=RTC.now();
-        
-        while( *(digit[time_now.hour()/10]+pos1) != '\0' ){
-          if( *(digit[time_now.hour()/10]+pos1) == '1' )  hours_frame[pos1]=1;
-          pos1++;
-        }
-        pos1+=3;
-        while( *(digit[time_now.hour()%10]+pos2) != '\0' ){
-          if( *(digit[time_now.hour()%10]+pos2) == '1' )  hours_frame[pos1]=1;
-          pos1++;
-          pos2++;
-        }
-        
-        if(random(0,2))  hour_del*=1.05;
-        else             hour_del*=0.95;
-        hour_del=constrain(hour_del, 50, 200);
-
-      } // end if hours_x<=-41
-      
-      if(!exit_hour){
-        // erase the frame from the current position
-        for(int i=0; i<41; i++){
-          if(hours_frame[i])  plot(hours_x+i, hours_y, 0);
-        }
-      
-        // redraw the frame one spot to the left
-        hours_x--;
-        for(int i=0; i<41; i++){
-          if(hours_frame[i])  plot(hours_x+i, hours_y, 1);
-        }
-      }
-      
-      hour_prev=millis();
-      
-    } // end if hour_prev > hour_del
-
-    // MINUTES
-    if(millis()-min_prev > min_del){
-      
-      // create new frame if needed
-      if(mins_x<=-41){
-        
-        if(exit_hour || exit_sec)  exit_min=true;
-        
-        mins_x=24;
-        pos1=0;
-        pos2=0;
-        for(int i=0; i<41; i++)  mins_frame[i]=0;
-        mins_y=random(6,10);
-        time_now=RTC.now();
-        
-        while( *(digit[time_now.minute()/10]+pos1) != '\0' ){
-          if( *(digit[time_now.minute()/10]+pos1) == '1' )  mins_frame[pos1]=1;
-          pos1++;
-        }
-        pos1+=3;
-        while( *(digit[time_now.minute()%10]+pos2) != '\0' ){
-          if( *(digit[time_now.minute()%10]+pos2) == '1' )  mins_frame[pos1]=1;
-          pos1++;
-          pos2++;
-        }
-        
-        if(random(0,2))  min_del*=1.05;
-        else             min_del*=0.95;
-        min_del=constrain(min_del, 50, 200);
-                
-      } // end if mins_x<=-41
-      
-      if(!exit_min){
-        // erase the frame from the current position
-        for(int i=0; i<41; i++){
-          if(mins_frame[i])  plot(mins_x+i, mins_y, 0);
-        }
-      
-        // redraw the frame one spot to the left
-        mins_x--;
-        for(int i=0; i<41; i++){
-          if(mins_frame[i])  plot(mins_x+i, mins_y, 1);
-        }
-      }
-      
-      min_prev=millis();
-      
-    } // end if min_prev > min_del
-
-    // SECONDS
-    if(millis()-sec_prev > sec_del){
-      
-      // create new frame if needed
-      if(secs_x<=-41){
-        
-        if(exit_hour || exit_min)  exit_sec=true;
-        
-        secs_x=24;
-        pos1=0;
-        pos2=0;
-        for(int i=0; i<41; i++)  secs_frame[i]=0;
-        secs_y=random(11,15);
-        time_now=RTC.now();
-        
-        while( *(digit[time_now.second()/10]+pos1) != '\0' ){
-          if( *(digit[time_now.second()/10]+pos1) == '1' )  secs_frame[pos1]=1;
-          pos1++;
-        }
-        pos1+=3;
-        while( *(digit[time_now.second()%10]+pos2) != '\0' ){
-          if( *(digit[time_now.second()%10]+pos2) == '1' )  secs_frame[pos1]=1;
-          pos1++;
-          pos2++;
-        }
-        
-        if(random(0,2))  sec_del*=1.05;
-        else             sec_del*=0.95;
-        sec_del=constrain(sec_del, 50, 200);
-                
-      } // end if secs_x<=-41
-      
-      if(!exit_sec){
-        // erase the frame from the current position
-        for(int i=0; i<41; i++){
-          if(secs_frame[i])  plot(secs_x+i, secs_y, 0);
-        }
-      
-        // redraw the frame one spot to the left
-        secs_x--;
-        for(int i=0; i<41; i++){
-          if(secs_frame[i])  plot(secs_x+i, secs_y, 1);
-        }
-      }
-      
-      sec_prev=millis();
-      
-    } // end if sec_prev > sec_del
-              
-    /* CHECK BUTTONS, return if necessary */  
-    if( change_animation() )  return;
-    
-    // return if midnight_random and all rows are off screen
-    if(exit_hour && exit_min && exit_sec)  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-            
-  }while(1);
-  
-} // end function morse_time
-
-
-// binary_year_time
-// show the number of seconds passed in the current year as a 5x5 grid
-void binary_year_time(){
-  
-  // declare + initialize local variables
-  
-  int nrml[12]={0,31,59,90,120,151,181,212,243,273,304,334};
-  int leap[12]={0,31,60,91,121,152,182,213,244,274,305,335};
-  
-  int coords_x[5]={5,8,11,14,17};
-  int coords_y[5]={1,4,7,10,13};
-  
-  int dot;
-  //int x;
-  //int y;
-  
-  boolean leap_year;
-  
-  unsigned long seconds;
-  //unsigned long power;
-  
-  boolean power_up=true; // used to force time display on function startup
-  
-  /* INIT DISPLAY ETC. */
-  
-  ht1632_clear();
-  
-  /* TIME LOOP */
-  do{ // exit based on button presses, checked later in loop
-    
-    time_now = RTC.now();
-      
-    if( ( time_now.second() != time_prev.second() ) || power_up ){ // condition for update based on time change, may not need power_up check if previous if(power_up) routine used
-    
-      if( !power_up && midnight_random() )  return;  // check if need to switch animation at midnight
-      power_up=false;  // power_up is only true once
-
-      // animation stuff here  
-  
-      // calculate if leap year
-      if(!time_now.year()%400)       leap_year=true;
-      else if(!time_now.year()%400)  leap_year=false;
-      else if(!time_now.year()%4)    leap_year=true;
-      else                           leap_year=false;
-      
-      if(leap_year)  seconds = ( (leap[time_now.month()-1] + time_now.day() - 1)*86400 + time_now.hour()*3600 + time_now.minute()*60 + time_now.second() );
-      else           seconds = ( (nrml[time_now.month()-1] + time_now.day() - 1)*86400 + time_now.hour()*3600 + time_now.minute()*60 + time_now.second() );
-      
-      if(DEBUG)  Serial.println(seconds,BIN);
-      
-      for(int i=0; i<25; i++){
-        
-        unsigned long seconds_temp = seconds;
-        int result = seconds_temp>>i & 1;
-
-        if(result)  dot=1;
-        else        dot=0;  
-        
-        plot(coords_x[i%5],   coords_y[i/5],   dot);
-        plot(coords_x[i%5]+1, coords_y[i/5],   dot);
-        plot(coords_x[i%5],   coords_y[i/5]+1, dot);
-        plot(coords_x[i%5]+1, coords_y[i/5]+1, dot);
-      }
-
-      // end of animation stuff    
-      
-      time_prev = time_now;
-
-    } // end if time_now.sec != time_prev.sec
-
-    /* CHECK BUTTONS, return if necessary */  
-    if( change_animation() )  return;
-    
-    while( PAUSE && b5.isPressed( )); // pause mode for photos
-            
-  }while(1);
-  
-} // end function binary_year_time
-
-// accumulator_time
-// time accumulates in rectangular blocks, each representing 1 hour (5 mins = 1 dot of a block)
-// arranged like a square clock face
-void accumulator_time(){
-
-  // declare + initialize local variables
-  
-  byte origins[2][12] = { { 13,18,18,18,18,13,7,2,2,2,2,7 },
-                          { 0,0,4,8,12,12,12,12,8,4,0,0 } };
-  byte offsets[2][12] = { { 0,0,0,1,1,1,2,2,2,3,3,3 },
-                          { 0,1,2,0,1,2,0,1,2,0,1,2 } };
-                          
-  byte hour;
-  byte minute;
-  
-  boolean power_up=true; // used to force time display on function startup
-  
-  /* INIT DISPLAY */
-  
-  ht1632_clear();
-  
-  /* TIME LOOP */
-  do{ // exit based on button presses, checked later in loop
-    
-    time_now = RTC.now();
-
-    hour = time_now.hour();
-    if(hour>=12)  hour-=12;
-
-    if( power_up ){ // generate any display stuff if needed, this is optional depending on the animation
-    
-      // display initialisation based on existing time here
-      
-      minute = time_now.minute()/5;
-      
-      // plot completed hours
-      for(int h=0; h<hour; h++){
-        for(int m=0; m<12; m++){
-          plot(origins[X][h]+offsets[X][m], origins[Y][h]+offsets[Y][m], 1);
-        }
-      }
-      
-      // plot minutes
-      for(int m=0; m<minute; m++){
-        plot(origins[X][hour]+offsets[X][m], origins[Y][hour]+offsets[Y][m], 1);
-      }
-   
-      power_up = false;
-      time_prev = time_now;
-      
-    } // end if(power_up)
-    
-    if( time_now.minute() != time_prev.minute() ){ // condition for update based on time change
-    
-      if( midnight_random() )  return;  // check if need to switch animation at midnight
-
-      // animation stuff here  
-      
-      if( time_now.hour() != time_prev.hour() ){ // new hour
-      
-        minute=0;
-      
-        if( hour == 0){ // if midnight or 12:00, clear screen
-          ht1632_clear();  
-        }
-        else{ // plot the last minute dot
-          plot(origins[X][hour-1]+offsets[X][11], origins[Y][hour-1]+offsets[Y][11], 1);
-        }
-      }
-      else{ // same hour, new minute
-       
-        if( time_now.minute()%5 == 0 ){ // next five minute increment
-          plot(origins[X][hour]+offsets[X][minute], origins[Y][hour]+offsets[Y][minute], 1);
-          minute++;
-        }
-      }
-  
-      // end of animation stuff    
-      
-      time_prev = time_now;
-
-    } // end if time_now.min != time_prev.min
-
-    /* CHECK BUTTONS, return if necessary */  
-    if( change_animation() )  return;
-            
-  }while(1);
-  
-} // end function accumulator_time
-
-// void scroll_time()
-// scrolls the time in text, using scroll_text function
-// v2: scroll_time in Italian. Words live in flash (PROGMEM), not in RAM.
-// Three kinds of sentence, picked at random:
-//   1  "sono le quattordici e cinque."       (24 h, every minute)
-//   2  "sono le tre meno un quarto."         (12 h, spoken style, when minute%5==0)
-//   3  "oggi e' domenica 13 dicembre 2026."  (the date)
-const char it_w00[] PROGMEM = "zero";      const char it_w01[] PROGMEM = "uno";
-const char it_w02[] PROGMEM = "due";       const char it_w03[] PROGMEM = "tre";
-const char it_w04[] PROGMEM = "quattro";   const char it_w05[] PROGMEM = "cinque";
-const char it_w06[] PROGMEM = "sei";       const char it_w07[] PROGMEM = "sette";
-const char it_w08[] PROGMEM = "otto";      const char it_w09[] PROGMEM = "nove";
-const char it_w10[] PROGMEM = "dieci";     const char it_w11[] PROGMEM = "undici";
-const char it_w12[] PROGMEM = "dodici";    const char it_w13[] PROGMEM = "tredici";
-const char it_w14[] PROGMEM = "quattordici"; const char it_w15[] PROGMEM = "quindici";
-const char it_w16[] PROGMEM = "sedici";    const char it_w17[] PROGMEM = "diciassette";
-const char it_w18[] PROGMEM = "diciotto";  const char it_w19[] PROGMEM = "diciannove";
-const char it_w20[] PROGMEM = "venti";     const char it_w30[] PROGMEM = "trenta";
-const char it_w40[] PROGMEM = "quaranta";  const char it_w50[] PROGMEM = "cinquanta";
-const char* const it_ones[] PROGMEM = { it_w00, it_w01, it_w02, it_w03, it_w04, it_w05, it_w06,
-  it_w07, it_w08, it_w09, it_w10, it_w11, it_w12, it_w13, it_w14, it_w15, it_w16, it_w17, it_w18, it_w19 };
-const char* const it_tens[] PROGMEM = { it_w20, it_w30, it_w40, it_w50 };
-
-const char it_d0[] PROGMEM = "domenica"; const char it_d1[] PROGMEM = "lunedi";
-const char it_d2[] PROGMEM = "martedi";  const char it_d3[] PROGMEM = "mercoledi";
-const char it_d4[] PROGMEM = "giovedi";  const char it_d5[] PROGMEM = "venerdi";
-const char it_d6[] PROGMEM = "sabato";
-const char* const it_days[] PROGMEM = { it_d0, it_d1, it_d2, it_d3, it_d4, it_d5, it_d6 };
-
-const char it_m01[] PROGMEM = "gennaio";  const char it_m02[] PROGMEM = "febbraio";
-const char it_m03[] PROGMEM = "marzo";    const char it_m04[] PROGMEM = "aprile";
-const char it_m05[] PROGMEM = "maggio";   const char it_m06[] PROGMEM = "giugno";
-const char it_m07[] PROGMEM = "luglio";   const char it_m08[] PROGMEM = "agosto";
-const char it_m09[] PROGMEM = "settembre"; const char it_m10[] PROGMEM = "ottobre";
-const char it_m11[] PROGMEM = "novembre"; const char it_m12[] PROGMEM = "dicembre";
-const char* const it_months[] PROGMEM = { it_m01, it_m02, it_m03, it_m04, it_m05, it_m06,
-  it_m07, it_m08, it_m09, it_m10, it_m11, it_m12 };
-
-// append a PROGMEM string
-void it_cat(char *s, int &pos, const char *w)
-{
-  char c;
-  while ((c = pgm_read_byte(w++)) != '\0')  s[pos++] = c;
-}
-void it_cat_tab(char *s, int &pos, const char* const *tab, byte i)
-{
-  it_cat(s, pos, (const char *)pgm_read_word(&tab[i]));
-}
-
-// 0..59 in words: "ventuno", "trentotto", "quarantatre"...
-void it_number(char *s, int &pos, byte n)
-{
-  if (n < 20) { it_cat_tab(s, pos, it_ones, n); return; }
-  it_cat_tab(s, pos, it_tens, n / 10 - 2);
-  byte u = n % 10;
-  if (u == 1 || u == 8) pos--;              // venti+uno -> ventuno, venti+otto -> ventotto
-  if (u) it_cat_tab(s, pos, it_ones, u);
-}
-
-// "e' mezzanotte" / "e' mezzogiorno" / "e' l'una" / "sono le <ore>" (h = 0..23)
-void it_hour(char *s, int &pos, byte h, boolean spoken)
-{
-  if (h == 0)                { it_cat(s, pos, PSTR("e' mezzanotte")); return; }
-  if (spoken && h == 12)     { it_cat(s, pos, PSTR("e' mezzogiorno")); return; }
-  if (spoken && h > 12)      h -= 12;
-  if (h == 1)                { it_cat(s, pos, PSTR("e' l'una")); return; }
-  it_cat(s, pos, PSTR("sono le "));
-  it_number(s, pos, h);
-}
-
-void scroll_time(){
-
-  int this_animation=animation;
-  boolean power_up=true; // used to force time display on function startup
-  char string[48];       // longest: "sono le diciassette e cinquantasette." = 37
-
-  ht1632_clear();
-
-  do{ // exit based on button presses, checked in scroll_text()
-
-    time_now = RTC.now();
-
-    if( !power_up && midnight_random() )  return;  // check if need to switch animation at midnight
-    power_up=false;
-    time_prev=time_now;
-
-    byte mode=random(1,4);
-    byte minute=time_now.minute();
-    byte hour=time_now.hour();
-    if( mode==2 && minute%5 )  mode=1;   // spoken style only on multiples of 5
-    int pos=0;
-
-    if(mode==1){            // sono le quattordici e cinque
-      it_hour(string, pos, hour, false);
-      if(minute){
-        it_cat(string, pos, PSTR(" e "));
-        it_number(string, pos, minute);
-      }
-    }
-    else if(mode==2){       // sono le tre e un quarto / sono le quattro meno venti
-      boolean to = minute > 30;
-      it_hour(string, pos, to ? (hour + 1) % 24 : hour, true);
-      if(minute){
-        byte m = to ? 60 - minute : minute;
-        it_cat(string, pos, to ? PSTR(" meno ") : PSTR(" e "));
-        if(m==15)       it_cat(string, pos, PSTR("un quarto"));
-        else if(m==30)  it_cat(string, pos, PSTR("mezza"));
-        else            it_number(string, pos, m);
-      }
-    }
-    else{                   // oggi e' domenica 13 dicembre 2026
-      it_cat(string, pos, PSTR("oggi e' "));
-      it_cat_tab(string, pos, it_days, time_now.dayOfWeek());
-      string[pos++]=' ';
-      if(time_now.day()>9)  string[pos++]='0'+time_now.day()/10;
-      string[pos++]='0'+time_now.day()%10;
-      string[pos++]=' ';
-      it_cat_tab(string, pos, it_months, time_now.month()-1);
-      string[pos++]=' ';
-      string[pos++]='2'; string[pos++]='0';
-      string[pos++]='0'+(time_now.year()%100)/10;
-      string[pos++]='0'+time_now.year()%10;
-    }
-    string[pos++]='.';
-    string[pos]='\0';
-
-    scroll_text(string);
-    if(animation != this_animation) return; // animation was changed in scroll_text()
-
-  }while(1);
-
-} // end scroll_time
-
-// template for new time functions
-void time_template(){
-
-  // declare + initialize local variables
-  
-  boolean power_up=true; // used to force time display on function startup
-  
-  /* INIT DISPLAY */
-  
-  ht1632_clear();
-  
-  /* TIME LOOP */
-  do{ // exit based on button presses, checked later in loop
-    
-    time_now = RTC.now();
-    
-    if( power_up ){ // generate any display stuff if needed, this is optional depending on the animation
-    
-      // display initialisation based on existing time here
-      
-      power_up = false;
-    }
-    
-    if( ( time_now.minute() != time_prev.minute() ) || power_up ){ // condition for update based on time change, may not need power_up check if previous if(power_up) routine used
-    
-      if( !power_up && midnight_random() )  return;  // check if need to switch animation at midnight
-      power_up=false;  // power_up is only true once
-
-      // animation stuff here  
-  
-      // end of animation stuff    
-      
-      time_prev = time_now;
-
-    } // end if time_now.min != time_prev.min
-
-    /* CHECK BUTTONS, return if necessary */  
-    if( change_animation() )  return;
-            
-  }while(1);
-  
-} // end function time_template
-

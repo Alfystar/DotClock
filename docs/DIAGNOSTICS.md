@@ -73,12 +73,12 @@ On the real clock, `big_time` keeps about 440–465 bytes free.
 
 | value | animation | value | animation |
 |---|---|---|---|
-| 01 | big_time | 07 | percent_time |
-| 02 | basic_date_time | 08 | column_time |
-| 03 | game_time | 09 | random_dot_time |
-| 04 | pong_time | 10 | analog_dot_time |
-| 05 | float_time | 11 | binary_year_time |
-| 06 | seconds_time | 12 | scroll_time |
+| 01 | big_time | 04 | pong_time |
+| 02 | basic_date_time | 05 | analog_dot_time |
+| 03 | game_time | | |
+
+Up to v2.0 there were 12 animations: 05 float_time, 06 seconds_time, 07 percent_time, 08 column_time, 09 random_dot_time,
+10 analog_dot_time, 11 binary_year_time, 12 scroll_time. A holiday or birthday animation counts as the animation that was running before it.
 
 00 means no animation had started yet: the restart happened during boot.
 
@@ -166,7 +166,8 @@ ATmega328P: 32 KB flash (30720 B usable next to the 2 KB Optiboot bootloader), 2
 | version | flash used | flash free | RAM used by globals | RAM free for the stack |
 |---|---|---|---|---|
 | v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
-| v2 | 29074 B (94 %) | 1646 B | 1122 B (54 %) | 926 B |
+| v2.0 | 29074 B (94 %) | 1646 B | 1122 B (54 %) | 926 B |
+| v2.5 | 30062 B (97 %) | 658 B | 1042 B (50 %) | 1006 B |
 
 In v1.5.1, `game_time` alone used about 400 bytes of stack. On the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
 

@@ -18,7 +18,8 @@ original code online anymore, so I contacted the company, and they kindly sent i
 to publish it here and update it for modern tools.
 
 - **v1.5.1** — the original code, updated only so it builds on Arduino IDE 2.
-- **v2** (in development) — tracks down the clock restarting by itself about once an hour, and fixes firmware bugs found along the way.
+- **v2.5** — five animations, all with date and time, plus holiday and birthday animations ([docs/ANIMATIONS.md](docs/ANIMATIONS.md)).
+- **v2.0** (tag `v2.0`) — tracks down the clock restarting by itself about once an hour, and fixes firmware bugs found along the way.
   It records why it last restarted: hold B3 + B4 for 1 s to see the [diagnostics screen](docs/DIAGNOSTICS.md).
 
 Version history: [CHANGELOG.md](CHANGELOG.md).
@@ -101,18 +102,18 @@ Serial speed: **57600 baud**.
 
 | button | pin | use |
 |---|---|---|
-| B1 | D6 | hold + B3/B4: set hours (big_time), brightness (seconds_time); B1+B2 held 1 s: settings menu |
+| B1 | D6 | hold + B3/B4: set hours (big_time); B1+B2 held 1 s: settings menu |
 | B2 | D5 | hold + B3/B4: set minutes |
 | B3 | D8 | previous animation (on release); B3+B4 held 1 s: diagnostics screen |
 | B4 | D7 | next animation (on release); held at power-up: DEBUG mode |
 | B5 (slide switch, back) | D4 | **midnight random**: when on, at midnight the clock switches to a random animation |
 
-Animations, selected in order with B3/B4: 1 big_time, 2 basic_date_time, 3 game_time, 4 pong_time, 5 float_time, 6 seconds_time,
-7 percent_time, 8 column_time, 9 random_dot_time, 10 analog_dot_time, 11 binary_year_time, 12 scroll_time.
-After a power-on the clock always starts from big_time. big_time shows the time and, once a minute
-(at second 30) the calendar (weekday and day/month, e.g. `DOM` / `13/12`) for 3 s; any button brings the time back.
-scroll_time scrolls the time and the date as Italian sentences: "sono le quattordici e cinque.",
-"sono le tre meno un quarto.", "oggi e' domenica 13 dicembre 2026.".
+Animations (v2.5), selected in order with B3/B4: 1 big_time, 2 basic_date_time, 3 game_time, 4 pong_time, 5 analog_dot_time.
+After a power-on the clock always starts from big_time. Every animation also shows the date: big_time, game_time and pong_time
+show the calendar (weekday and day/month, e.g. `DOM` / `13/12`) for 3 s once a minute at second 30 (any button brings the
+time back); basic_date_time and analog_dot_time show it all the time.
+During holidays (Christmas, New Year, Befana, Easter, Halloween) and on birthdays, special animations appear by themselves
+every 15 minutes. All the animations, with previews: [docs/ANIMATIONS.md](docs/ANIMATIONS.md).
 
 ### Settings menu
 

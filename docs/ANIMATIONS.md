@@ -5,7 +5,10 @@ on the same 24x16 matrix. Timing is only indicative. To regenerate them:
 
 ```bash
 cd docs && python3 animations.py img/anim
+cd docs && python3 animations.py --header ../dotklok_v2/sprites.h   # the sprite tables for the firmware
 ```
+
+The sprites are drawn once, in `animations.py`: the same drawings make the GIFs and the firmware's `sprites.h`.
 
 v2.5 keeps five clock animations (B3 / B4 cycle through them) and adds **special animations** for holidays and
 birthdays, which appear by themselves over any animation.
@@ -15,10 +18,10 @@ birthdays, which appear by themselves over any animation.
 | # | animation | preview | what it shows |
 |---|---|---|---|
 | 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The bottom row is a **seconds bar** that fills up during the minute. At second 30 the **calendar** (weekday and day/month) is shown for 3 s. |
-| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | The date on one row (`13/12/26`), the time in 4x7 digits and the seconds bar. |
-| 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). |
-| 4 | `pong_time` | ![pong_time](img/anim/pong_time.gif) | A game of pong plays itself. The scores are the time: every minute the left player misses (right score = minutes), every hour the right player misses (left score = hours, minutes back to 00). A dashed net in the middle. |
-| 5 | `analog_dot_time` | ![analog_dot_time](img/anim/analog_dot_time.gif) | An analog clock with real hands (long = minutes, short = hours, to the minute), 12 hour dots around it, and day/month on the side. |
+| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | The date on one row (`13/12/26`), the time in 4x7 digits and the seconds bar. The date is set in the settings menu. |
+| 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). Once a minute, at second 30, the calendar for 3 s, as in big_time. |
+| 4 | `pong_time` | ![pong_time](img/anim/pong_time.gif) | A game of pong plays itself. The scores are the time: every minute the left player misses (right score = minutes), every hour the right player misses (left score = hours, minutes back to 00). A dashed net in the middle. Once a minute, at second 30, the calendar for 3 s. |
+| 5 | `analog_dot_time` | ![analog_dot_time](img/anim/analog_dot_time.gif) | An analog clock with real hands (long = minutes, short = hours, to the minute), 12 hour dots around it, and the day (above) and month (below) on the right. |
 
 Removed in v2.5 because they were hard to read or not immediate: `float_time`, `seconds_time`, `percent_time`,
 `column_time`, `random_dot_time`, `binary_year_time`, `scroll_time` (they are still in the `v2.0` tag).
@@ -46,11 +49,13 @@ They interrupt the current animation for about 10 s, then the animation starts a
 | Christmas | 1–30 December | every 15 min, every 5 min on the 25th | comet, tree with the time, nativity |
 | New Year | 31 December – 1 January | every 15 min; the countdown always at 23:59:50 on the 31st | countdown, fireworks, "BUON 2027!" |
 | Befana | 2–6 January | every 15 min, every 5 min on the 6th | Befana on her broom |
-| Easter | Palm Sunday – Easter Monday | every 15 min, every 5 min on Easter day | bunny, egg with the time |
+| Easter, Catholic and Orthodox | two weeks before Easter – Easter Monday | every 15 min, every 5 min on Easter day | bunny, egg with the time |
 | Halloween | 25 October – 1 November | every 15 min, every 5 min on the 31st | pumpkin and bat, ghost |
 | birthday | the whole day | every 5 min | gift, heart, wishes, cake |
 
-If a birthday falls on a holiday, the birthday wins. Each time one animation of the period is picked at random.
+If a birthday falls on a holiday, the birthday wins. When the two Easters fall close together their periods simply merge
+(only one Easter is shown). Each time one animation of the period is picked at random. The animations start between
+second 15 and 25 of the minute, away from the minute change and from the calendar at second 30.
 
 ### Christmas
 
@@ -71,16 +76,17 @@ If a birthday falls on a holiday, the birthday wins. Each time one animation of 
 | bunny | egg with the time | pumpkin and bat | ghost |
 |---|---|---|---|
 | ![](img/anim/easter_bunny.gif) | ![](img/anim/easter_egg.gif) | ![](img/anim/halloween_pumpkin.gif) | ![](img/anim/halloween_ghost.gif) |
-| The bunny hops across. | A decorated egg rocks next to the time. | A candle flickers inside the pumpkin's eyes and mouth; a bat flies by. | A ghost floats up and down, its tail waving. |
+| A bunny (ears, eye, round tail) hops across. In game_time it is mirrored, to run right to left. | A decorated egg rocks next to the time. | A candle flickers inside the pumpkin's eyes and mouth; a bat flies by. | A ghost floats up and down, its tail waving. |
 
 ### Birthday
 
 ![birthday](img/anim/birthday.gif)
 
-The gift shakes, the lid pops off with confetti and a heart comes out, then "AUGURI <NAME> <AGE> ANNI!" scrolls by,
-and at the end a cake with flickering candles. The age is computed from the birth year.
+The gift shakes, its lid is lifted and a heart rises out of the box, stopping one pixel above it. The heart beats
+(big, small) while firecrackers pop at random on the two sides, then "AUGURI <NAME> <AGE> ANNI!" scrolls by, and at the
+end a cake with flickering candles. The age is computed from the birth year; with year 0 only "AUGURI <NAME>!".
 
-Birthdays are a table in flash (`dotklok_v2.ino`), easy to extend:
+Birthdays are a table in flash (`dotklok_v2.ino`), easy to extend (names in capitals, at most 9 letters):
 
 ```cpp
 const Birthday birthdays[] PROGMEM = {
@@ -93,7 +99,10 @@ const Birthday birthdays[] PROGMEM = {
 
 - **Day of the week**: `DateTime::dayOfWeek()` (RTClib) counts the days since 1 January 2000, which was a Saturday,
   and takes the remainder of the division by 7. No table is needed.
-- **Easter**: the Gregorian *computus* (the "anonymous Gregorian algorithm", Meeus/Jones/Butcher) gives the date of
-  Easter Sunday for any year with a dozen integer operations on the year, the lunar cycle and leap years.
-  Palm Sunday is 7 days before, Easter Monday 1 day after.
+- **Catholic Easter**: the Gregorian *computus* (the "anonymous Gregorian algorithm", Meeus/Jones/Butcher) gives the
+  date of Easter Sunday for any year with a dozen integer operations on the year, the lunar cycle and leap years.
+  Checked against Gauss' algorithm for 2000–2099.
+- **Orthodox Easter**: the Julian computus (Meeus), then +13 days to go from the Julian to the Gregorian calendar
+  (valid 1900–2099). It can fall in May. Checked against the known dates 2020–2050.
+- The Easter animations run from two weeks before either Easter to Easter Monday.
 - **Summer time**: last Sunday of March and of October, again from `dayOfWeek()` (see the README).

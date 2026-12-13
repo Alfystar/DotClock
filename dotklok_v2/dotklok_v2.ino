@@ -1,6 +1,6 @@
  /*********************************************************************************
  * 
- * DOTKLOK rev. 2.0 (based on rev. 1.5 by Andrew O'Malley, 15 December 2011)
+ * DOTKLOK rev. 2.5 (based on rev. 1.5 by Andrew O'Malley, 15 December 2011)
  * Andrew O'Malley, 15 December 2011
  * aomalley_AT_gmail_DOT_com
  *
@@ -31,9 +31,9 @@ boolean DEBUG=false ; // can be forced true by pressing B4 during setup
 boolean PAUSE=false; // if true, use B5 to pause the clock for taking photographs
 
 int animation=1;
-#define ani_max 12
+#define ani_max 5
 
-char REV[]="2.0";
+char REV[]="2.5";
 
 #include <avr/pgmspace.h>
 #include <avr/wdt.h>
@@ -44,6 +44,21 @@ char REV[]="2.0";
 #include "src/ht1632/ht1632.h"
 #include "fonts.h"
 #include "src/ht1632/font.h"
+#include "sprites.h"
+
+/*** BIRTHDAYS (v2.5) ***
+ * On these days the birthday animation (gift, heart, "AUGURI <NAME> <AGE> ANNI!",
+ * cake) appears every 5 minutes. Names in capitals, at most 9 letters (A-Z).
+ * Year 0 = unknown: the age is not shown.
+ */
+struct Birthday { uint8_t day, month; uint16_t year; char name[10]; };
+const Birthday birthdays[] PROGMEM = {
+  { 10,  1, 1990, "MARIO" },
+  { 20,  5, 1990, "MARIA" },
+};
+#define N_BIRTHDAYS (sizeof(birthdays) / sizeof(birthdays[0]))
+byte special_pending = 0;   // holiday animation to show (specials.ino), run by loop()
+byte hol_bday = 0;          // birthdays[] index of today's birthday
 
 /*** RESET DIAGNOSTICS (v2) ***
  * Goal: find out WHY the clock reboots by itself (~ once an hour on v1.5).
@@ -420,6 +435,10 @@ boolean change_animation(){
 
     diag_heartbeat(); // every animation loop passes through here
 
+    // v2.5: a holiday/birthday animation is due: the animation returns and
+    // loop() shows it
+    if (special_poll()) return true;
+
     // v2: B1+B2 held for SET_HOLD_MS (and nothing else) opens the settings menu
     static unsigned long set_t0 = 0;
     if (!digitalRead(6) && !digitalRead(5) && digitalRead(7) && digitalRead(8)) {
@@ -502,7 +521,6 @@ boolean midnight_random(){
     if( time_now.hour()==0 && time_prev.hour()==23 ){ 
       if(DEBUG) Serial.print(F("MIDNIGHT RANDOM "));
       while(prev_anim == animation)  animation = random(1,ani_max+1);
-      if(DEBUG && prev_anim==1)  animation=11;
       if(DEBUG) Serial.println(animation);
       return true;
     }
@@ -917,6 +935,7 @@ byte glyph_5x7(char c, byte col)
   if (c >= 'A' && c <= 'Z')      i = c - 'A' + 1;
   else if (c >= '0' && c <= '9') i = c - '0' + 27;
   else if (c == '/')             i = 61;
+  else if (c == '!')             i = 47;
   else                           i = 0;   // space
   return pgm_read_byte_near(&myfont[i][col]);
 }
@@ -963,21 +982,6 @@ void show_date(const DateTime& t)
   put_slash_4x7(11, 9);
   put2_4x7(15, 9, t.month());
   for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
-}
-
-// big calendar: day in 5x12 on the left, month and year (2 digits) in 3x5
-// on the right, for 3 s; any button ends it early
-void show_calendar_big(const DateTime& t)
-{
-  ht1632_clear();
-  putchar_5x12(0, 2, '0' + t.day() / 10);
-  putchar_5x12(6, 2, '0' + t.day() % 10);
-  putchar_3x5(15, 2, '0' + t.month() / 10);
-  putchar_3x5(19, 2, '0' + t.month() % 10);
-  putchar_3x5(15, 9, '0' + (t.year() % 100) / 10);
-  putchar_3x5(19, 9, '0' + t.year() % 10);
-  for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
-  ht1632_clear();
 }
 
 uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)
@@ -1247,6 +1251,13 @@ void loop()
   // bound the animation number
   //animation = constrain(animation,1,ani_max);
   //if(DEBUG)  animation=6; // used to force any animation during testing/debugging
+  // v2.5: holiday / birthday animation requested by special_poll()
+  if (special_pending) {
+    byte what = special_pending;
+    special_pending = 0;
+    special_show(what);
+  }
+
   diag_anim = animation; // remembered across a warm reset
 
   if(DEBUG) {
@@ -1266,33 +1277,11 @@ void loop()
     game_time();
     break;
   case 4:
-    pong_time();  
+    pong_time();
     break;
   case 5:
-    float_time(); 
-    break;
-  case 6:
-    seconds_time();
-    break;
-  case 7:
-    percent_time();
-    break;
-  case 8:
-    column_time();
-    break;
-  case 9:
-    random_dot_time();
-    break;
-  case 10:
     analog_dot_time();
     break;
-  case 11:
-    binary_year_time();
-    break;
-  case 12:
-    scroll_time();
-    break;
-
   } // end switch(animation)
 
 } // end main loop
