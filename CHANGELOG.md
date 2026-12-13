@@ -8,7 +8,10 @@ Goal: find and fix why v1.5 restarts by itself about once an hour (see [docs/DIA
   B3/B4 change the value, B1 + B2 together save and exit. Replaces the old B1+B2 combinations (12/24 h in big_time, year in basic_date_time).
 - **Summer time** (EU rule): the DS1307 keeps standard time and the firmware adds one hour when needed (`LocalRTC` wraps the RTC).
 - Settings saved in the DS1307 battery-backed RAM (`readnvram()`/`writenvram()` added to RTClib), not in the EEPROM.
-- **big_time shows the date**: once a minute the date scrolls by, then the calendar (weekday, day/month) for 3 s.
+- **big_time**: colon between hours and minutes; once a minute (second 30) the calendar (weekday, day/month) for 3 s.
+- **scroll_time in Italian**, with a third sentence for the date ("oggi e' domenica 13 dicembre 2026."). Its words moved
+  from RAM to flash: 266 B of RAM freed.
+- At boot, a stopped DS1307 (lost power with no or a flat backup battery) is always reported on the serial port.
 - Sketch moved to `dotklok_v2/`. Its libraries (Button, RTClib, ht1632) are bundled in `src/` and can be changed freely.
 - **Boot diagnostics.** The clock now records why it last restarted:
   - power lost, or reset with power on;

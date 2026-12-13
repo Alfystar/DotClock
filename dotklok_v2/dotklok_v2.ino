@@ -932,45 +932,30 @@ void put2_4x7(byte x, byte y, byte v)
 
 boolean any_button() { return !digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8); }
 
-// scroll a 5x7 string across rows y..y+6; returns true if a button was pressed
-boolean scroll_5x7(const char *s, byte y, int del)
-{
-  int w = strlen(s) * 6;
-  for (int off = X_MAX + 1; off > -w; off--) {
-    for (byte sx = 0; sx <= X_MAX; sx++) {
-      int c = sx - off;
-      byte dots = (c >= 0 && c < w && c % 6 < 5) ? glyph_5x7(s[c / 6], c % 6) : 0;
-      for (byte row = 0; row < 7; row++)  plot(sx, y + row, (dots & (64 >> row)) ? 1 : 0);
-    }
-    if (any_button()) return true;
-    delay(del);
-  }
-  return false;
-}
-
 const char weekdays[] PROGMEM = "DOMLUNMARMERGIOVENSAB";  // dayOfWeek(): 0 = Sunday
 
-// big_time interlude: scroll "DOM 13/12/2026", then the calendar for 3 s.
+// big_time interlude: the calendar (weekday, day/month) for 3 s.
 // Any button ends it early (the press is then handled by the animation).
 void show_date(const DateTime& t)
 {
-  char s[15];
+  char s[4];
   memcpy_P(s, weekdays + 3 * t.dayOfWeek(), 3);
-  s[3] = ' ';
-  s[4] = '0' + t.day() / 10;   s[5] = '0' + t.day() % 10;   s[6] = '/';
-  s[7] = '0' + t.month() / 10; s[8] = '0' + t.month() % 10; s[9] = '/';
-  s[10] = '2'; s[11] = '0';
-  s[12] = '0' + (t.year() % 100) / 10; s[13] = '0' + t.year() % 10;
-  s[14] = '\0';
-
-  ht1632_clear();
-  if (scroll_5x7(s, 4, 35)) return;
   s[3] = '\0';
+  ht1632_clear();
   put_5x7(3, 0, s);              // weekday
   put2_4x7(1, 9, t.day());
   put_slash_4x7(11, 9);
   put2_4x7(15, 9, t.month());
   for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
+}
+
+// colon between hours and minutes in big_time (5x12 digits on rows 2..13)
+void big_colon()
+{
+  for (byte x = 11; x <= 12; x++) {
+    plot(x, 5, 1); plot(x, 6, 1);
+    plot(x, 9, 1); plot(x, 10, 1);
+  }
 }
 
 uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)
@@ -1211,7 +1196,9 @@ void setup()
   settings_load();
 
   if (!RTC.isrunning()) {
-    if(DEBUG) Serial.println(F("RTC is NOT running!"));
+    // the DS1307 oscillator was stopped: it lost power with no (or a flat)
+    // backup battery, so time, date and settings are gone
+    Serial.println(F("RTC was stopped (backup battery?): time set to compile time"));
     // following line sets the RTC to the date & time this sketch was compiled
     RTC.adjust(DateTime(__DATE__, __TIME__));
   }

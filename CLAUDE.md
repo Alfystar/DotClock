@@ -57,7 +57,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 29626 B | 1388 B      | 660 B               |
+| v2       | 28764 B | 1122 B      | 926 B               |
 
 ## Architettura del firmware
 
@@ -77,7 +77,8 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
   Entrambe le combinazioni si intercettano in `change_animation()`.
 - Ora legale: `RTC` è un `LocalRTC` che avvolge il DS1307. Il DS1307 tiene sempre l'ora solare; `now()` aggiunge 1 h col calendario UE
   se `dst_enabled`, `adjust()` riceve l'ora locale. Verificato contro Europe/Rome 2024–2030. Impostazioni (12/24, ora legale) nella
-  NVRAM del DS1307 (byte 0 magic 0xD7, byte 1 flag), non in EEPROM. big_time ogni minuto al secondo 30 chiama `show_date()`.
+  NVRAM del DS1307 (byte 0 magic 0xD7, byte 1 flag), non in EEPROM. big_time ha i due punti (`big_colon()`) e ogni minuto al secondo 30
+  chiama `show_date()` (calendario 3 s). scroll_time è in italiano (parole in PROGMEM) e ha una frase per la data.
   Con B4 premuto all'accensione si entra in DEBUG (seriale a 57600).
 - All'avvio mostra la versione `REV[0].REV[2]` per 1 s: è la scritta "1.5" che compare a ogni reset.
 
@@ -145,11 +146,10 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- **Flash quasi piena (96 %, ~1,1 KB liberi)**: per nuove funzioni servirà fare spazio (es. stringhe di scroll_time, codice morto).
+- **Flash al 93 % (~2 KB liberi)**: per funzioni grandi servirà fare spazio (codice morto, animazioni).
 
 - `binary_year_time`: `!time_now.year()%400` ha la precedenza sbagliata (il calcolo dell'anno bisestile non funziona) e `time_now.hour()*3600` va in overflow su `int` dalle 10 in poi.
 - `analog_dot_time`: al minuto 4 (`minute/5-1 = -1`) legge `mins[X][-1]`: è solo una lettura fuori dai limiti.
-- `scroll_time`: le stringhe `ones[]`/`tens[]` stanno in RAM (~200 B): da spostare in PROGMEM.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` e `scroll_text` scrivono in `display[][]` senza controllare i limiti.
 

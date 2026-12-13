@@ -184,7 +184,7 @@ void big_time(){
 
     time_now = RTC.now();
 
-    // v2: once a minute, at second 30, scroll the date and show the calendar
+    // v2: once a minute, at second 30, show the calendar for 3 s
     if( !power_up && time_now.second()==30 && time_now.minute()!=date_min ){
       date_min = time_now.minute();
       show_date(time_now);
@@ -378,6 +378,8 @@ void big_time(){
           Serial.println();
         }
       }
+
+      big_colon(); // v2: the digit scrolling clears it
 
       // change AM/PM indicator if needed
       if( ( time_now.hour() != time_prev.hour() ) || power_up ){
@@ -1925,314 +1927,135 @@ void accumulator_time(){
 
 // void scroll_time()
 // scrolls the time in text, using scroll_text function
+// v2: scroll_time in Italian. Words live in flash (PROGMEM), not in RAM.
+// Three kinds of sentence, picked at random:
+//   1  "sono le quattordici e cinque."       (24 h, every minute)
+//   2  "sono le tre meno un quarto."         (12 h, spoken style, when minute%5==0)
+//   3  "oggi e' domenica 13 dicembre 2026."  (the date)
+const char it_w00[] PROGMEM = "zero";      const char it_w01[] PROGMEM = "uno";
+const char it_w02[] PROGMEM = "due";       const char it_w03[] PROGMEM = "tre";
+const char it_w04[] PROGMEM = "quattro";   const char it_w05[] PROGMEM = "cinque";
+const char it_w06[] PROGMEM = "sei";       const char it_w07[] PROGMEM = "sette";
+const char it_w08[] PROGMEM = "otto";      const char it_w09[] PROGMEM = "nove";
+const char it_w10[] PROGMEM = "dieci";     const char it_w11[] PROGMEM = "undici";
+const char it_w12[] PROGMEM = "dodici";    const char it_w13[] PROGMEM = "tredici";
+const char it_w14[] PROGMEM = "quattordici"; const char it_w15[] PROGMEM = "quindici";
+const char it_w16[] PROGMEM = "sedici";    const char it_w17[] PROGMEM = "diciassette";
+const char it_w18[] PROGMEM = "diciotto";  const char it_w19[] PROGMEM = "diciannove";
+const char it_w20[] PROGMEM = "venti";     const char it_w30[] PROGMEM = "trenta";
+const char it_w40[] PROGMEM = "quaranta";  const char it_w50[] PROGMEM = "cinquanta";
+const char* const it_ones[] PROGMEM = { it_w00, it_w01, it_w02, it_w03, it_w04, it_w05, it_w06,
+  it_w07, it_w08, it_w09, it_w10, it_w11, it_w12, it_w13, it_w14, it_w15, it_w16, it_w17, it_w18, it_w19 };
+const char* const it_tens[] PROGMEM = { it_w20, it_w30, it_w40, it_w50 };
+
+const char it_d0[] PROGMEM = "domenica"; const char it_d1[] PROGMEM = "lunedi";
+const char it_d2[] PROGMEM = "martedi";  const char it_d3[] PROGMEM = "mercoledi";
+const char it_d4[] PROGMEM = "giovedi";  const char it_d5[] PROGMEM = "venerdi";
+const char it_d6[] PROGMEM = "sabato";
+const char* const it_days[] PROGMEM = { it_d0, it_d1, it_d2, it_d3, it_d4, it_d5, it_d6 };
+
+const char it_m01[] PROGMEM = "gennaio";  const char it_m02[] PROGMEM = "febbraio";
+const char it_m03[] PROGMEM = "marzo";    const char it_m04[] PROGMEM = "aprile";
+const char it_m05[] PROGMEM = "maggio";   const char it_m06[] PROGMEM = "giugno";
+const char it_m07[] PROGMEM = "luglio";   const char it_m08[] PROGMEM = "agosto";
+const char it_m09[] PROGMEM = "settembre"; const char it_m10[] PROGMEM = "ottobre";
+const char it_m11[] PROGMEM = "novembre"; const char it_m12[] PROGMEM = "dicembre";
+const char* const it_months[] PROGMEM = { it_m01, it_m02, it_m03, it_m04, it_m05, it_m06,
+  it_m07, it_m08, it_m09, it_m10, it_m11, it_m12 };
+
+// append a PROGMEM string
+void it_cat(char *s, int &pos, const char *w)
+{
+  char c;
+  while ((c = pgm_read_byte(w++)) != '\0')  s[pos++] = c;
+}
+void it_cat_tab(char *s, int &pos, const char* const *tab, byte i)
+{
+  it_cat(s, pos, (const char *)pgm_read_word(&tab[i]));
+}
+
+// 0..59 in words: "ventuno", "trentotto", "quarantatre"...
+void it_number(char *s, int &pos, byte n)
+{
+  if (n < 20) { it_cat_tab(s, pos, it_ones, n); return; }
+  it_cat_tab(s, pos, it_tens, n / 10 - 2);
+  byte u = n % 10;
+  if (u == 1 || u == 8) pos--;              // venti+uno -> ventuno, venti+otto -> ventotto
+  if (u) it_cat_tab(s, pos, it_ones, u);
+}
+
+// "e' mezzanotte" / "e' mezzogiorno" / "e' l'una" / "sono le <ore>" (h = 0..23)
+void it_hour(char *s, int &pos, byte h, boolean spoken)
+{
+  if (h == 0)                { it_cat(s, pos, PSTR("e' mezzanotte")); return; }
+  if (spoken && h == 12)     { it_cat(s, pos, PSTR("e' mezzogiorno")); return; }
+  if (spoken && h > 12)      h -= 12;
+  if (h == 1)                { it_cat(s, pos, PSTR("e' l'una")); return; }
+  it_cat(s, pos, PSTR("sono le "));
+  it_number(s, pos, h);
+}
+
 void scroll_time(){
 
-  // declare + initialize local variables
-    
-  char *ones[] = { "oh",
-                   "one",
-                   "two",
-                   "three",
-                   "four",
-                   "five",
-                   "six",
-                   "seven",
-                   "eight",
-                   "nine",
-                   "ten",
-                   "eleven",
-                   "twelve",
-                   "thirteen",
-                   "fourteen",
-                   "fifteen",
-                   "sixteen",
-                   "seventeen",
-                   "eighteen",
-                   "nineteen",  
-                   "o'clock", // 20
-                   "a quarter", // 21
-                   "half", // 22
-                   "past" , // 23
-                   "to" }; // 24
-                   
-  char *tens[] = {  "",
-                    "",
-                    "twenty",
-                    "thirty",
-                    "forty",
-                    "fifty",
-                    "noon", // 6
-                    "midnight" }; // 7
-                    
-  boolean power_up=true; // used to force time display on function startup
-  
   int this_animation=animation;
-  
-  int mode;
-  
-  /* INIT DISPLAY */
-  
+  boolean power_up=true; // used to force time display on function startup
+  char string[48];       // longest: "sono le diciassette e cinquantasette." = 37
+
   ht1632_clear();
-  
-  /* TIME LOOP */
-  do{ // exit based on button presses, checked later in loop
-    
+
+  do{ // exit based on button presses, checked in scroll_text()
+
     time_now = RTC.now();
-    
+
     if( !power_up && midnight_random() )  return;  // check if need to switch animation at midnight
-    power_up=false;  // power_up is only true once
+    power_up=false;
     time_prev=time_now;
-    
-    // animation stuff here  
-    
-    mode=random(1,4);
-    //if(time_now.minute()>30 && mode==2){ // force to mode 1 if the mode 2 sentence would be weird
-      if( !(time_now.minute()%10==0 || time_now.minute()%10==5) )  mode=1;
-    //}  
-      
-    // v2: was 30, "it's twenty five past midnight." needs 32 (overflow at 00:25)
-    char string[40];
+
+    byte mode=random(1,4);
+    byte minute=time_now.minute();
+    byte hour=time_now.hour();
+    if( mode==2 && minute%5 )  mode=1;   // spoken style only on multiples of 5
     int pos=0;
-    string[pos++]='i';
-    string[pos++]='t';
-    string[pos++]='\'';
-    string[pos++]='s';
-    string[pos++]=' ';
-    
-    int hour=time_now.hour();
-    if(hour>12)       hour-=12;
-    else if(hour==0)  hour=12;
-    
-    if(mode==1){ // first mode: IT'S ELEVEN FIFTY SEVEN AM
-      
-      int p=0;
-      while(ones[hour][p]!='\0'){
-        string[pos++]=ones[hour][p++];
+
+    if(mode==1){            // sono le quattordici e cinque
+      it_hour(string, pos, hour, false);
+      if(minute){
+        it_cat(string, pos, PSTR(" e "));
+        it_number(string, pos, minute);
       }
+    }
+    else if(mode==2){       // sono le tre e un quarto / sono le quattro meno venti
+      boolean to = minute > 30;
+      it_hour(string, pos, to ? (hour + 1) % 24 : hour, true);
+      if(minute){
+        byte m = to ? 60 - minute : minute;
+        it_cat(string, pos, to ? PSTR(" meno ") : PSTR(" e "));
+        if(m==15)       it_cat(string, pos, PSTR("un quarto"));
+        else if(m==30)  it_cat(string, pos, PSTR("mezza"));
+        else            it_number(string, pos, m);
+      }
+    }
+    else{                   // oggi e' domenica 13 dicembre 2026
+      it_cat(string, pos, PSTR("oggi e' "));
+      it_cat_tab(string, pos, it_days, time_now.dayOfWeek());
       string[pos++]=' ';
-
-      //p=0;
-      int minute=time_now.minute();
-      if(minute==0){
-        // do nothing
-        /*
-        p=0;
-        while(ones[20][p]!='\0'){ // get "o'clock"
-          string[pos++]=ones[20][p++];
-        } */
-        pos--; // adjust for space before am/pm
-      }
-      else if(minute<10){
-        p=0;
-        while(ones[0][p]!='\0'){ // get "oh"
-          string[pos++]=ones[0][p++];
-        }
-        string[pos++]=' ';
-        p=0;
-        while(ones[minute][p]!='\0'){ // get ones
-          string[pos++]=ones[minute][p++];
-        }
-      }
-      else if(minute<20){
-        p=0;
-        while(ones[minute][p]!='\0'){ // get "oh"
-          string[pos++]=ones[minute][p++];
-        }
-      }
-      else{
-        p=0;
-        while(tens[minute/10][p]!='\0'){ // get tens
-          string[pos++]=tens[minute/10][p++];
-        }
-        if(minute%10>0){
-          string[pos++]=' ';
-          p=0;
-          while(ones[minute%10][p]!='\0'){ // get ones
-            string[pos++]=ones[minute%10][p++];
-          }
-        }
-      }
-      
+      if(time_now.day()>9)  string[pos++]='0'+time_now.day()/10;
+      string[pos++]='0'+time_now.day()%10;
       string[pos++]=' ';
-      if(time_now.hour()<12)  string[pos++]='a';
-      else                    string[pos++]='p';
-      string[pos++]='m';
-      string[pos++]='.';
-      
-      string[pos]='\0';
-    } // end mode==1
-    
-    else if(mode>1){ // mode 2: IT'S THIRTEEN PAST TEN.
-    
-      int p=0;
-      int minute=time_now.minute();
-      
-      if(minute==0){ // IT'S something O'CLOCK.
-      
-        if(time_now.hour()==0){  //  IT'S MIDNIGHT
-          while(tens[7][p]!='\0'){
-            string[pos++]=tens[7][p++]; // get "midnight"
-          }
-        }
-        else if(time_now.hour()==12){ // IT's NOON
-          while(tens[6][p]!='\0'){
-            string[pos++]=tens[6][p++]; // get "noon"
-          }
-        }
-        
-        else{ // IT'S something O'CLOCK.
-           
-          while(ones[hour][p]!='\0'){
-            string[pos++]=ones[hour][p++];
-          }
-          string[pos++]=' ';
-          p=0;
-          while(ones[20][p]!='\0'){ // get "o'clock"
-            string[pos++]=ones[20][p++];
-          }
-        }
-      }
+      it_cat_tab(string, pos, it_months, time_now.month()-1);
+      string[pos++]=' ';
+      string[pos++]='2'; string[pos++]='0';
+      string[pos++]='0'+(time_now.year()%100)/10;
+      string[pos++]='0'+time_now.year()%10;
+    }
+    string[pos++]='.';
+    string[pos]='\0';
 
-      else if(minute<=30){ // IT'S something PAST something.
-        
-        if(minute==15){
-          while(ones[21][p]!='\0'){ // get "quarter"
-            string[pos++]=ones[21][p++];
-          }
-        }
-        else if(minute==30){
-          while(ones[22][p]!='\0'){ // get "half"
-            string[pos++]=ones[22][p++];
-          }
-        }
-        else if(minute<20){
-          //p=0;
-          while(ones[minute][p]!='\0'){ 
-            string[pos++]=ones[minute][p++];
-          }
-        }
-        else{
-        //p=0;
-          while(tens[minute/10][p]!='\0'){ // get tens
-            string[pos++]=tens[minute/10][p++];
-          }
-          if(minute%10>0){
-            string[pos++]=' ';
-            p=0;
-            while(ones[minute%10][p]!='\0'){ // get ones
-              string[pos++]=ones[minute%10][p++];
-            }
-          }
-        }
-
-        string[pos++]=' ';
-        
-        p=0;
-        while(ones[23][p]!='\0'){ // get "past"
-          string[pos++]=ones[23][p++];
-        }
-        
-        string[pos++]=' ';  
-        
-        p=0;
-        if(time_now.hour()==0){ // after midnight
-          //p=0;
-          while(tens[7][p]!='\0'){
-            string[pos++]=tens[7][p++];
-          }
-        }
-        else if(time_now.hour()==12){ // after noon
-          //p=0;
-          while(tens[6][p]!='\0'){
-            string[pos++]=tens[6][p++];
-          }
-        }
-        else{
-          while(ones[hour][p]!='\0'){
-            string[pos++]=ones[hour][p++];
-          }
-        }
- 
-        //string[pos++]='.';
-       
-      } // end if minute<=30
-      
-      else{ // IT'S something TO something
-        
-        minute = 60-minute;
-
-        if(minute==15){
-          while(ones[21][p]!='\0'){ // get "quarter"
-            string[pos++]=ones[21][p++];
-          }
-        }
-        else if(minute<20){
-          //p=0;
-          while(ones[minute][p]!='\0'){ 
-            string[pos++]=ones[minute][p++];
-          }
-        }
-        else{
-        //p=0;
-          while(tens[minute/10][p]!='\0'){ // get tens
-            string[pos++]=tens[minute/10][p++];
-          }
-          if(minute%10>0){
-            string[pos++]=' ';
-            p=0;
-            while(ones[minute%10][p]!='\0'){ // get ones
-              string[pos++]=ones[minute%10][p++];
-            }
-          }
-        }
-
-        string[pos++]=' ';
-        
-        p=0;
-        while(ones[24][p]!='\0'){ // get "to"
-          string[pos++]=ones[24][p++];
-        }
-        
-        string[pos++]=' ';
-        p=0; 
-        
-        if(time_now.hour()==23){ // coming up to midnight
-          //p=0;
-          while(tens[7][p]!='\0'){
-            string[pos++]=tens[7][p++];
-          }
-        }
-        else if(time_now.hour()==11){ // coming up to noon
-          //p=0;
-          while(tens[6][p]!='\0'){
-            string[pos++]=tens[6][p++];
-          }
-        }
-        else{
-          int next_hour;
-          if(hour==12)  next_hour=1;
-          else          next_hour=hour+1;
-          while(ones[next_hour][p]!='\0'){
-            string[pos++]=ones[next_hour][p++];
-          }
-        }
-          
-      } // end else (min>=31);
-        
-      string[pos++]='.';
-      string[pos]='\0';  
-    } // end mode==2
-      
     scroll_text(string);
     if(animation != this_animation) return; // animation was changed in scroll_text()
-    
-    // end of animation stuff    
-      
-    //time_now=RTC.now(); // reset time so there is a 1 second gap before next time scroll, allows for animation change
-    //time_prev = time_now;
-            
+
   }while(1);
-  
+
 } // end scroll_time
 
 // template for new time functions
