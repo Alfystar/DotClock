@@ -72,7 +72,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 - Font in PROGMEM: `fonts.h` (3x5, 4x7, 5x12, sprite) e `font.h` della libreria ht1632 (5x7 ASCII, per scroll_text).
   `putchar_3x5()` e simili accettano '0'–'9' oppure l'indice grezzo 0–10: **le lettere non esistono** in questi font.
 - Pulsanti: B1=D6, B2=D5, B3=D8, B4=D7, B5=D4 (interruttore a slitta "midnight random"). Pull-up interni, attivi bassi.
-  B3/B4 cambiano animazione al rilascio. B3+B4 tenuti 3 s = diagnostica, B1+B2 tenuti 3 s = menu impostazioni
+  B3/B4 cambiano animazione al rilascio. B3+B4 tenuti 1 s = diagnostica, B1+B2 tenuti 1 s = menu impostazioni
   (`settings_menu()`: anno, mese, giorno, ore, minuti, 12/24, ora legale; B1/B2 pagine, B3/B4 valore, B1+B2 insieme = salva ed esce).
   Entrambe le combinazioni si intercettano in `change_animation()`.
 - Ora legale: `RTC` è un `LocalRTC` che avvolge il DS1307. Il DS1307 tiene sempre l'ora solare; `now()` aggiunge 1 h col calendario UE
@@ -108,7 +108,7 @@ Cosa fa la v2 per capirlo (`dotklok_v2.ino`, sezione RESET DIAGNOSTICS):
 - La RAM libera viene riempita con il canary 0xC5. Al warm boot si contano i byte intatti, cioè lo stack minimo libero della run precedente.
   Se il magic è rovinato ma in RAM ci sono ancora molti canary, l'alimentazione non è mancata: un overflow ha sovrascritto le variabili (tipo 3).
 - All'avvio: dopo un'accensione (T=1) mostra la versione 1 s e parte; dopo qualunque altro reset riparte subito, senza versione.
-  La schermata di diagnostica si apre **tenendo premuti B3+B4 (i due tasti a destra) per 3 s** e si chiude premendo B1–B4.
+  La schermata di diagnostica si apre **tenendo premuti B3+B4 (i due tasti a destra) per 1 s** e si chiude premendo B1–B4.
   Per questo B3/B4 cambiano animazione al rilascio (`change_animation()` legge D8/D7 direttamente). Contenuto:
   - riga 1: `T RRR`. T = tipo di avvio (1 = alimentazione persa, 2 = reset con alimentazione presente, 3 = come 2 ma variabili diagnostiche
     sovrascritte → probabile overflow dello stack; atteso dopo un upload che cambia la dimensione delle globali, perché `.noinit`

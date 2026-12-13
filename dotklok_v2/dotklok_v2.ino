@@ -66,8 +66,8 @@ char REV[]="2.0";
  */
 #define DIAG_MAGIC    0xD07C2000UL
 #define STACK_CANARY  0xC5
-#define DIAG_HOLD_MS  3000  // hold B3+B4 this long to open the diagnostics screen
-#define SET_HOLD_MS   3000  // hold B1+B2 this long to open the settings menu
+#define DIAG_HOLD_MS  1000  // hold B3+B4 this long to open the diagnostics screen
+#define SET_HOLD_MS   1000  // hold B1+B2 this long to open the settings menu
 #define DIAG_MIN_CANARIES 64  // random power-on RAM has ~3 of them in 700 bytes
 
 #define BOOT_COLD     1  // power was lost (or first power-on)
@@ -1071,7 +1071,7 @@ void settings_menu()
   ht1632_clear();
 }
 
-// diagnostics screen about the last boot, opened by holding B3+B4 for 3 s
+// diagnostics screen about the last boot, opened by holding B3+B4 for 1 s
 // (see change_animation) and closed by pressing any of B1-B4
 //   row 1:  T RRR   T   = boot type: 1 cold (power lost), 2 warm, 3 warm + diag data overwritten
 //                   RRR = warm resets since power-on
@@ -1190,7 +1190,7 @@ void setup()
   if (diag_boot_type == BOOT_COLD) {
     // normal power-on: show the version for a second.
     // After a restart with power on, go straight back to the clock:
-    // the diagnostics are kept and shown by holding B3+B4 for 3 s.
+    // the diagnostics are kept and shown by holding B3+B4 for 1 s.
     putchar_3x5(7, 5, REV[0]);
     putchar_3x5(13, 5, REV[2]);
     plot(11, 9, 1);

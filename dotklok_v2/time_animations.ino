@@ -455,7 +455,7 @@ void big_time(){
       }
     }
     
-    // v2: 12/24 h is now set in the settings menu (B1+B2 held 3 s)
+    // v2: 12/24 h is now set in the settings menu (B1+B2 held 1 s)
     
   }
   while(1);
@@ -537,7 +537,7 @@ void basic_date_time(){
     
     while( PAUSE && b5.isPressed( )); // pause mode for photos
 
-    // v2: the year is now set in the settings menu (B1+B2 held 3 s)
+    // v2: the year is now set in the settings menu (B1+B2 held 1 s)
 
     // set month
     if(b1.isPressed()){

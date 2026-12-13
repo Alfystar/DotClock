@@ -13,7 +13,7 @@ v2 records what happened at the last boot and never gets in the way of the clock
 - **After a normal power-on** it shows the "2.0" version for 1 second, then the clock starts.
 - **After any other restart** (power was still on) the clock starts again **immediately**, without the version.
   This also happens after uploading new firmware, or when a PC opens the serial port. Both reset the board through DTR/RTS.
-- **To see the diagnostics, hold the two right buttons (B3 + B4) together for 3 seconds.** The screen stays until you
+- **To see the diagnostics, hold the two right buttons (B3 + B4) together for 1 second.** The screen stays until you
   release them and press any of B1–B4. B3 and B4 now change animation when **released**, so the combination does not
   change animation.
 - The same data is printed on the serial port at every boot.

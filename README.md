@@ -19,7 +19,7 @@ to publish it here and update it for modern tools.
 
 - **v1.5.1** — the original code, updated only so it builds on Arduino IDE 2.
 - **v2** (in development) — tracks down the clock restarting by itself about once an hour, and fixes firmware bugs found along the way.
-  It records why it last restarted: hold B3 + B4 for 3 s to see the [diagnostics screen](docs/DIAGNOSTICS.md).
+  It records why it last restarted: hold B3 + B4 for 1 s to see the [diagnostics screen](docs/DIAGNOSTICS.md).
 
 Version history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -101,9 +101,9 @@ Serial speed: **57600 baud**.
 
 | button | pin | use |
 |---|---|---|
-| B1 | D6 | hold + B3/B4: set hours (big_time), brightness (seconds_time); B1+B2 held 3 s: settings menu |
+| B1 | D6 | hold + B3/B4: set hours (big_time), brightness (seconds_time); B1+B2 held 1 s: settings menu |
 | B2 | D5 | hold + B3/B4: set minutes |
-| B3 | D8 | previous animation (on release); B3+B4 held 3 s: diagnostics screen |
+| B3 | D8 | previous animation (on release); B3+B4 held 1 s: diagnostics screen |
 | B4 | D7 | next animation (on release); held at power-up: DEBUG mode |
 | B5 (slide switch, back) | D4 | **midnight random**: when on, at midnight the clock switches to a random animation |
 
@@ -114,7 +114,7 @@ After a power-on the clock always starts from big_time. In big_time, once a minu
 
 ### Settings menu
 
-Hold **B1 + B2 for 3 s**. Seven pages, shown by the dots on the bottom row; the value being changed blinks:
+Hold **B1 + B2 for 1 s**. Seven pages, shown by the dots on the bottom row; the value being changed blinks:
 
 | page | shows | values |
 |---|---|---|

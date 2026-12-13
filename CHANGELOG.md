@@ -4,7 +4,7 @@
 
 Goal: find and fix why v1.5 restarts by itself about once an hour (see [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md)).
 
-- **Settings menu** (B1 + B2 held 3 s): year, month, day, hours, minutes, 12/24 h, summer time. B1/B2 move between pages,
+- **Settings menu** (B1 + B2 held 1 s): year, month, day, hours, minutes, 12/24 h, summer time. B1/B2 move between pages,
   B3/B4 change the value, B1 + B2 together save and exit. Replaces the old B1+B2 combinations (12/24 h in big_time, year in basic_date_time).
 - **Summer time** (EU rule): the DS1307 keeps standard time and the firmware adds one hour when needed (`LocalRTC` wraps the RTC).
 - Settings saved in the DS1307 battery-backed RAM (`readnvram()`/`writenvram()` added to RTClib), not in the EEPROM.
@@ -16,10 +16,10 @@ Goal: find and fix why v1.5 restarts by itself about once an hour (see [docs/DIA
   - minimum free stack in the previous run, and the animation running at the time;
   - fuses / BOD level.
 
-  This is shown on the display by holding B3 + B4 for 3 s and printed on the serial port (57600 baud) at boot.
+  This is shown on the display by holding B3 + B4 for 1 s and printed on the serial port (57600 baud) at boot.
   A heartbeat line is printed every minute.
 - Boot: the version is shown for 1 s only after a power-on. After a restart with power on the clock starts again immediately.
-- B3/B4 change animation on release, so that holding both for 3 s opens the diagnostics screen without changing animation.
+- B3/B4 change animation on release, so that holding both for 1 s opens the diagnostics screen without changing animation.
 - `game_time`: its `byte[24][16]` work buffer is now a 48-byte bitmap. It used 384 of the ~550 bytes left for the stack.
 - `scroll_time`: text buffer 30 → 40 bytes. "it's twenty five past midnight." overflowed it at 00:25. Removed an unused `String`.
 - Serial strings moved to flash with `F()`.
