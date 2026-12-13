@@ -297,8 +297,8 @@ boolean sp_tree(const DateTime& t)
   return false;
 }
 
-// the nativity under a lean-to; the comet flies in from the top right with
-// its tail and stops above it, twinkling
+// the nativity under a lean-to; the twinkling comet crosses the sky above
+// it from right to left, with its tail
 boolean sp_nativity()
 {
   for (byte i = 0; i < 44; i++) {
@@ -311,13 +311,10 @@ boolean sp_nativity()
     fb_bmp(4, 10, SPR_JOSEPH);
     fb_bmp(7, 12, SPR_MANGER);
     fb_bmp(10, 10, SPR_MARY);
-    byte k = min(i, 14);
-    boolean flying = i < 14;
-    int x = 30 - k, y = -4 + k * 4 / 14;
-    byte tail = flying ? 10 : 3;
-    for (byte n = 1; n <= tail; n++)
-      for (byte w = 0; w < (flying ? 2 : 1); w++)
-        if (random(tail + 2) >= n)  fb_set(x + 6 + n, y + 3 - n / 2 + w - (flying ? 0 : random(2)), 1);
+    int x = X_MAX + 2 - i, y = (x + 24) / 12 - 4;     // -2 (left) .. 0 (right): above the roof
+    for (byte n = 1; n <= 10; n++)
+      for (byte w = 0; w < 2; w++)
+        if (random(12) >= n)  fb_set(x + 6 + n, y + 3 - n / 4 + w, 1);
     fb_bmp(x, y, ((i / 2) & 1) ? SPR_STAR7B : SPR_STAR7A);
     if (sp_frame(150))  return true;
   }

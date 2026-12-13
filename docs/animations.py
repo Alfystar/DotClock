@@ -42,7 +42,7 @@ F57 = {  # myfont, 5 columns, bit 6 = top row
     '4': [8, 24, 40, 127, 8], '5': [113, 73, 73, 73, 70], '6': [62, 73, 73, 73, 6], '7': [64, 71, 72, 80, 96],
     '8': [54, 73, 73, 73, 54], '9': [48, 73, 73, 73, 62], '!': [0, 125, 0, 0, 0], '/': [2, 4, 8, 16, 32],
     ' ': [0, 0, 0, 0, 0]}
-SLASH5 = [3, 4, 24]          # 3x5 slash
+BAR5 = [0, 14, 0]            # basic_date_time separator: a 3-pixel bar
 SLASH7 = [3, 28, 96]         # 4x7-height slash
 
 INVADER = [[0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x24, 0x5A, 0xA5], [0x18, 0x3C, 0x7E, 0xDB, 0xFF, 0x5A, 0x81, 0x42]]
@@ -157,8 +157,8 @@ def basic_date_time():
     fr = []
     for s in range(0, 60, 2):
         f = Frame()
-        two(f, f.d35, 0, 0, 13, 3); f.cols(6, 0, SLASH5, 5)
-        two(f, f.d35, 9, 0, 12, 3); f.cols(15, 0, SLASH5, 5)
+        two(f, f.d35, 0, 0, 13, 3); f.cols(6, 0, BAR5, 5)
+        two(f, f.d35, 9, 0, 12, 3); f.cols(15, 0, BAR5, 5)
         two(f, f.d35, 18, 0, 26, 3)
         time_4x7(f, 7, 14, 5)
         seconds_bar(f, s)
@@ -272,6 +272,8 @@ def analog_dot_time():
         am, ah = mm / 60 * 2 * math.pi, hh / 12 * 2 * math.pi
         f.line(cx, cy, cx + 5.5 * math.sin(am), cy - 5.5 * math.cos(am))
         f.line(cx, cy, cx + 3.5 * math.sin(ah), cy - 3.5 * math.cos(ah))
+        sec = i * 5 % 60                                   # the seconds dot, just inside the hour dots
+        f.p(cx + 6 * math.sin(sec * math.pi / 30), cy - 6 * math.cos(sec * math.pi / 30))
         two(f, f.d35, 17, 2, 13, 4)
         for x in range(17, 24):
             f.p(x, 8)
@@ -416,17 +418,16 @@ def shed(f):
 
 
 def nativity():
-    """the comet flies in from the top right with its tail and stops over the shed"""
+    """the twinkling comet crosses the sky above the shed from right to left"""
     fr = []
     for i in range(44):
         f = Frame(); shed(f)
-        k = min(i, 14)
-        x, y = 30 - k, -4 + k * 4 // 14
-        tail = 10 if i < 14 else 3
-        for n in range(1, tail + 1):
-            for w in range(2 if i < 14 else 1):
-                if rnd.randrange(tail + 2) >= n:
-                    f.p(x + 6 + n, y + 3 - n // 2 + w - (0 if i < 14 else rnd.randrange(2)))
+        x = W + 1 - i
+        y = int((x + 24) / 12) - 4
+        for n in range(1, 11):
+            for w in range(2):
+                if rnd.randrange(12) >= n:
+                    f.p(x + 6 + n, y + 3 - n // 4 + w)
         f.sprite(x, y, STAR7[(i // 2) % 2])
         fr.append(f)
     save("xmas_nativity", fr)

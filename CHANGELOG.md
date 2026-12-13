@@ -10,17 +10,18 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
   accumulator_time). They are in the `v2.0` tag. Animations are now 1 big_time, 2 basic_date_time, 3 game_time,
   4 pong_time, 5 analog_dot_time.
 - **big_time**: a seconds bar on the bottom row (x 1–22; the 12 h AM/PM dots keep the corners).
-- **basic_date_time** redrawn: `dd/mm/yy` on the top row, the time in 4x7 digits, a seconds bar. The month/day setting
+- **basic_date_time** redrawn: `dd|mm|yy` on the top row (a 3-pixel vertical bar between the numbers), the time in 4x7 digits, a seconds bar. The month/day setting
   with B1/B2 + B3/B4 is gone: the date is set in the settings menu.
 - **game_time** and **pong_time**: the calendar (weekday, day/month) for 3 s once a minute, at second 30.
 - **game_time**: during a holiday the time is eaten by a themed sprite (sleigh, rocket, Befana, bunny, ghost or bat, cake).
 - **pong_time**: dashed net in the middle; no more floating point (`ball_delay*3/4`).
-- **analog_dot_time** redrawn: real hands (to the minute) inside 12 hour dots, day and month on the right.
+- **analog_dot_time** redrawn: real hands (to the minute) inside 12 hour dots, a seconds dot just inside them,
+  day and month on the right.
   The second-30 big calendar is gone (the date is always on screen).
 - **Holiday animations** (`specials.ino`), every 15 minutes (every 5 on the day itself) for about 10 s, over any animation;
   any button stops them:
   - Christmas (1–30 December): Santa's sleigh in a starry sky or in front of the moon, tree with twinkling lights
-    and the time, nativity under a lean-to with the comet flying in;
+    and the time, nativity under a lean-to with the comet crossing the sky;
   - New Year (31 December, 1 January): fireworks and "BUON <year>!"; on the 31st at 23:59:50 a countdown;
   - Befana (2–6 January);
   - Easter, Catholic and Orthodox (both computed), from two weeks before Easter to Easter Monday: bunny, egg with the time;

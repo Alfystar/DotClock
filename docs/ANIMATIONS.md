@@ -18,10 +18,10 @@ birthdays, which appear by themselves over any animation.
 | # | animation | preview | what it shows |
 |---|---|---|---|
 | 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The bottom row is a **seconds bar** that fills up during the minute. At second 30 the **calendar** (weekday and day/month) is shown for 3 s. |
-| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | The date on one row (`13/12/26`), the time in 4x7 digits and the seconds bar. The date is set in the settings menu. |
+| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | The date on one row (`13|12|26`, a short vertical bar between the numbers), the time in 4x7 digits and the seconds bar. The date is set in the settings menu. |
 | 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). Once a minute, at second 30, the calendar for 3 s, as in big_time. |
 | 4 | `pong_time` | ![pong_time](img/anim/pong_time.gif) | A game of pong plays itself. The scores are the time: every minute the left player misses (right score = minutes), every hour the right player misses (left score = hours, minutes back to 00). A dashed net in the middle. Once a minute, at second 30, the calendar for 3 s. |
-| 5 | `analog_dot_time` | ![analog_dot_time](img/anim/analog_dot_time.gif) | An analog clock with real hands (long = minutes, short = hours, to the minute), 12 hour dots around it, and the day (above) and month (below) on the right. |
+| 5 | `analog_dot_time` | ![analog_dot_time](img/anim/analog_dot_time.gif) | An analog clock with real hands (long = minutes, short = hours, to the minute), 12 hour dots around it, a dot for the seconds running just inside them, and the day (above) and month (below) on the right. |
 
 Removed in v2.5 because they were hard to read or not immediate: `float_time`, `seconds_time`, `percent_time`,
 `column_time`, `random_dot_time`, `binary_year_time`, `scroll_time` (they are still in the `v2.0` tag).
@@ -53,6 +53,10 @@ They interrupt the current animation for about 10 s, then the animation starts a
 | Halloween | 25 October – 1 November | every 15 min, every 5 min on the 31st | pumpkin and bat, ghost |
 | birthday | the whole day | every 5 min | gift, heart, wishes, cake |
 
+How long they last (about): Santa 8 s, tree 10 s, nativity 7 s, New Year 10 s (with the countdown 22 s), Befana 7 s,
+bunny 8 s, egg 10 s, pumpkin 9 s, ghost 10 s, birthday 22 s (gift 8 s, wishes 10 s, cake 4 s). In game_time a holiday
+sprite takes about 3 s to cross the screen.
+
 If a birthday falls on a holiday, the birthday wins. When the two Easters fall close together their periods simply merge
 (only one Easter is shown). Each time one animation of the period is picked at random. The animations start between
 second 15 and 25 of the minute, away from the minute change and from the calendar at second 30.
@@ -62,7 +66,7 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 | Santa, starry sky | Santa and the moon | tree with the time | nativity |
 |---|---|---|---|
 | ![](img/anim/xmas_santa_stars.gif) | ![](img/anim/xmas_santa_moon.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_nativity.gif) |
-| Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars; Santa waves. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette. | The lights of the tree twinkle at random; the time stays readable on the right. | Joseph, Mary and the manger under a lean-to with a straw roof; the comet flies in from the top right with its tail and stops above, twinkling. |
+| Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars; Santa waves. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette. | The lights of the tree twinkle at random; the time stays readable on the right. | Joseph, Mary and the manger under a lean-to with a straw roof; the twinkling comet crosses the sky above it from right to left, with its tail. |
 
 ### New Year and Befana
 

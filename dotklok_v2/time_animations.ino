@@ -237,7 +237,7 @@ void big_time(){
 } // end big_time()
 
 // basic_date_time
-// v2.5: the date on the top row (dd/mm/yy, 3x5), the time in 4x7 below and
+// v2.5: the date on the top row (dd|mm|yy, 3x5), the time in 4x7 below and
 // a seconds bar on the bottom row. The date is set in the settings menu.
 void basic_date_time(){
 
@@ -245,11 +245,8 @@ void basic_date_time(){
 
   ht1632_clear();
 
-  // slashes and colon
-  for(byte i=0; i<2; i++){
-    byte x = 6 + 9*i;
-    plot(x,3,1); plot(x,4,1); plot(x+1,2,1); plot(x+2,0,1); plot(x+2,1,1);
-  }
+  // separators (a 3-pixel bar between the numbers) and colon
+  for(byte y=1; y<=3; y++){ plot(7,y,1); plot(16,y,1); }
   plot(11,9,1); plot(11,11,1);
 
   /* TIME LOOP */
@@ -564,7 +561,8 @@ void pong_time()
 
 // analog_dot_time()
 // v2.5: an analog clock with real hands (long = minutes, short = hours,
-// to the minute) inside 12 hour dots, and the date on the right
+// to the minute) inside 12 hour dots, a dot for the seconds running just
+// inside them, and the date on the right
 // (day above, month below)
 
 // sin(i*6 degrees)*64 for i = 0..15 (a quarter of the dial)
@@ -593,7 +591,7 @@ void analog_dot_time(){
 
     time_now = RTC.now();
 
-    if( ( time_now.minute() != time_prev.minute() ) || power_up ){
+    if( ( time_now.second() != time_prev.second() ) || power_up ){ // v2.5: every second, for the seconds dot
 
       if( !power_up && midnight_random() )  return;  // check if need to switch animation at midnight
 
@@ -604,6 +602,7 @@ void analog_dot_time(){
       for( byte i=0; i<60; i+=5 )  fb_set( hand_x(i,7), hand_y(i,7), 1 );   // hour dots
       fb_line( 7, 7, hand_x(m,5), hand_y(m,5) );                           // minutes
       fb_line( 7, 7, hand_x(h,3), hand_y(h,3) );                           // hours
+      fb_set( hand_x(time_now.second(),6), hand_y(time_now.second(),6), 1 ); // seconds dot, inside the hour dots
       fb_d35( 17, 2,  time_now.day()/10 );    fb_d35( 21, 2,  time_now.day()%10 );
       for( byte x=17; x<=X_MAX; x++ )  fb_set( x, 8, 1 );
       fb_d35( 17, 10, time_now.month()/10 );  fb_d35( 21, 10, time_now.month()%10 );
