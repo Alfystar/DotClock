@@ -144,6 +144,7 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 
 ## Bug noti non ancora corretti (v2)
 
+- Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
 - **Flash quasi piena (96 %, ~1,1 KB liberi)**: per nuove funzioni servirà fare spazio (es. stringhe di scroll_time, codice morto).
 
 - `binary_year_time`: `!time_now.year()%400` ha la precedenza sbagliata (il calcolo dell'anno bisestile non funziona) e `time_now.hour()*3600` va in overflow su `int` dalle 10 in poi.
