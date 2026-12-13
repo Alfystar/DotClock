@@ -781,6 +781,7 @@ boolean invader()
     //ht1632_clear();
     
   }
+  return false;
 } // end function invader()
 
 /*
@@ -799,7 +800,6 @@ void put_tetris(byte x, byte y, char c)
         plot(x+col, y+row, 1);
     }
   }
-  return false;
 }
 
 void del_tetris(byte x, byte y, char c)
