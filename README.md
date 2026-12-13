@@ -136,6 +136,7 @@ so they survive power loss and a replaced microcontroller.
 The kit manual with schematic and assembly drawing is in [`docs/RivistaFuturaGropDotClock.pdf`](docs/RivistaFuturaGropDotClock.pdf).
 
 - [CHANGELOG.md](CHANGELOG.md): what changed in each version, including the author's original revision notes (1.0 → 1.5).
+- [docs/ANIMATIONS.md](docs/ANIMATIONS.md): every animation with an animated preview, holidays and birthdays.
 - [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md): how to read v2's boot diagnostics screen, plus memory usage, fuses and power supply notes.
 
 ## Contributing
