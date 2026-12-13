@@ -11,9 +11,10 @@ Goal: find and fix why v1.5 restarts by itself about once an hour (see [docs/DIA
   - minimum free stack in the previous run, and the animation running at the time;
   - fuses / BOD level.
 
-  This is shown on the display at boot and printed on the serial port (57600 baud).
+  This is shown on the display by holding B3 + B4 for 3 s and printed on the serial port (57600 baud) at boot.
   A heartbeat line is printed every minute.
-- After a normal power-on the diagnostics screen stays for 3 s and then the clock starts. After a reset with power on it stays until B1–B4 is pressed.
+- Boot: the version is shown for 1 s only after a power-on. After a restart with power on the clock starts again immediately.
+- B3/B4 change animation on release, so that holding both for 3 s opens the diagnostics screen without changing animation.
 - `game_time`: its `byte[24][16]` work buffer is now a 48-byte bitmap. It used 384 of the ~550 bytes left for the stack.
 - `scroll_time`: text buffer 30 → 40 bytes. "it's twenty five past midnight." overflowed it at 00:25. Removed an unused `String`.
 - Serial strings moved to flash with `F()`.

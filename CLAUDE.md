@@ -57,7 +57,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 | versione | flash   | RAM globale | liberi per lo stack |
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
-| v2       | 26692 B | 1349 B      | 699 B               |
+| v2       | 26948 B | 1355 B      | 693 B               |
 
 ## Architettura del firmware
 
@@ -101,8 +101,9 @@ Cosa fa la v2 per capirlo (`dotklok_v2.ino`, sezione RESET DIAGNOSTICS):
 - Le variabili in `.noinit` sopravvivono finché c'è alimentazione: dal magic si distingue un avvio cold da uno warm.
 - La RAM libera viene riempita con il canary 0xC5. Al warm boot si contano i byte intatti, cioè lo stack minimo libero della run precedente.
   Se il magic è rovinato ma in RAM ci sono ancora molti canary, l'alimentazione non è mancata: un overflow ha sovrascritto le variabili (tipo 3).
-- Dopo la versione compare una schermata: dopo un'accensione normale (T=1) resta 3 s e poi parte il clock; dopo qualunque altro reset
-  **resta finché non si preme B1–B4**, apposta per poterla leggere. Anche dopo un upload o l'apertura della porta seriale (DTR/RTS) serve un tasto:
+- All'avvio: dopo un'accensione (T=1) mostra la versione 1 s e parte; dopo qualunque altro reset riparte subito, senza versione.
+  La schermata di diagnostica si apre **tenendo premuti B3+B4 (i due tasti a destra) per 3 s** e si chiude premendo B1–B4.
+  Per questo B3/B4 cambiano animazione al rilascio (`change_animation()` legge D8/D7 direttamente). Contenuto:
   - riga 1: `T RRR`. T = tipo di avvio (1 = alimentazione persa, 2 = reset con alimentazione presente, 3 = come 2 ma variabili diagnostiche
     sovrascritte → probabile overflow dello stack); RRR = reset warm dall'accensione
   - riga 2 (solo se T=2): `SSS AA`. SSS = stack minimo libero nella run precedente (≈0 → overflow); AA = animazione attiva al reset
@@ -127,8 +128,11 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 - Fuse letti dalla v2: low=0xFF high=0xDE ext=0xFD → BOD 2,7 V (fuse standard Uno/Optiboot). Con un calo lento del 5 V il micro
   a 16 MHz può impazzire senza resettarsi, ed è coerente con i blocchi col 7805. Per alzare il BOD a 4,3 V (ext=0xFC) serve un ISP.
 - Avvio a freddo da USB (VCC/GND collegati a mano, 10 s spento): T=1, tutto il resto a 0 → accensione pulita, come previsto.
-  Staccando e riattaccando al volo invece la RAM conserva il magic e l'avvio risulta warm (la schermata aspetta un tasto).
+  Staccando e riattaccando al volo invece la RAM conserva il magic e l'avvio risulta warm.
   Con T=1 la riga 2 mostra TCCR0B/DDRB grezzi: servono a riconoscere un'eventuale accensione sporca (J=1).
+- 2026-12-12/13, da ciabatta USB su big_time: 2–3 reset in una notte, tutti T=2, J=0, SSS=444, AA=01 → reset hardware con alimentazione
+  presente (calo breve del 5 V sotto il BOD o disturbo sul pin RESET), non firmware. Prove suggerite: altro alimentatore, collegamento
+  5 V saldato, elettrolitico 470–1000 µF su 5 V, 4,7–10 nF tra RESET e GND.
 - L'utente lo tiene alimentato da USB. Prossimi test: qualche ora su big_time, poi game_time (3), scroll_time (12), pong_time (4).
 
 ## Bug noti non ancora corretti (v2)

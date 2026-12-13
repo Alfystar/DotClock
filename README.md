@@ -19,7 +19,7 @@ to publish it here and update it for modern tools.
 
 - **v1.5.1** — the original code, updated only so it builds on Arduino IDE 2.
 - **v2** (in development) — tracks down the clock restarting by itself about once an hour, and fixes firmware bugs found along the way.
-  When it starts it shows a [diagnostics screen](docs/DIAGNOSTICS.md).
+  It records why it last restarted: hold B3 + B4 for 3 s to see the [diagnostics screen](docs/DIAGNOSTICS.md).
 
 Version history: [CHANGELOG.md](CHANGELOG.md).
 
@@ -103,8 +103,8 @@ Serial speed: **57600 baud**.
 |---|---|---|
 | B1 | D6 | hold + B3/B4: set hours (big_time), brightness (seconds_time) |
 | B2 | D5 | hold + B3/B4: set minutes; B1+B2 held 1 s: 12/24 h |
-| B3 | D8 | previous animation |
-| B4 | D7 | next animation; held at power-up: DEBUG mode |
+| B3 | D8 | previous animation (on release); B3+B4 held 3 s: diagnostics screen |
+| B4 | D7 | next animation (on release); held at power-up: DEBUG mode |
 | B5 (slide switch, back) | D4 | **midnight random**: when on, at midnight the clock switches to a random animation |
 
 Animations, selected in order with B3/B4: 1 big_time, 2 basic_date_time, 3 game_time, 4 pong_time, 5 float_time, 6 seconds_time,

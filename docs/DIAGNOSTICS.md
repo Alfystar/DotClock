@@ -8,11 +8,17 @@ A restart like that can come from four places:
 - a firmware crash, such as a corrupted stack making the program jump back to address 0;
 - the watchdog (not used by this firmware).
 
-v2 records what happened and shows it at boot, right after the "2.0" splash.
+v2 records what happened at the last boot and never gets in the way of the clock:
 
-- **After a normal power-on** the screen stays for 3 seconds, then the clock starts.
-- **After any other restart** (power was still on) the screen **stays until B1–B4 is pressed**, so you can read it or take a photo.
+- **After a normal power-on** it shows the "2.0" version for 1 second, then the clock starts.
+- **After any other restart** (power was still on) the clock starts again **immediately**, without the version.
   This also happens after uploading new firmware, or when a PC opens the serial port. Both reset the board through DTR/RTS.
+- **To see the diagnostics, hold the two right buttons (B3 + B4) together for 3 seconds.** The screen stays until you
+  release them and press any of B1–B4. B3 and B4 now change animation when **released**, so the combination does not
+  change animation.
+- The same data is printed on the serial port at every boot.
+
+A restart with power on is therefore easy to miss: check the counter RRR from time to time. If it went up, something reset the clock.
 
 ## Reading the screen
 
@@ -25,7 +31,7 @@ The screen has three rows of digits. The middle row depends on the boot type.
   <img src="img/diagnostics_annotated.jpg" alt="Warm-boot diagnostics with the fields highlighted" width="440">
 </p>
 
-**After a power-on (T = 1)**: here `1 000` / `00 000` / `00 0`, a clean power-on. It is shown for 3 seconds only.
+**After a power-on (T = 1)**: here `1 000` / `00 000` / `00 0`, a clean power-on.
 
 <p align="center">
   <img src="img/diagnostics_cold.jpg" alt="Cold-boot diagnostics with the fields highlighted" width="480">
@@ -44,7 +50,7 @@ The screen has three rows of digits. The middle row depends on the boot type.
 |---|---|
 | 1 | **Cold boot**: power was off. This is normal when you plug the clock in. If it appears by itself, the 5 V dropped (supply, regulator, contacts). |
 | 2 | **Warm boot**: the micro restarted while powered. Look at J to see whether it was a crash or a hardware reset. |
-| 3 | Warm boot, but the diagnostics data in RAM had been overwritten. Almost certainly a **stack overflow** in the previous run. |
+| 3 | Warm boot, but the diagnostics data in RAM had been overwritten while most of the free RAM was still intact. It takes a firmware bug: a **stack overflow** deep enough to reach the diagnostics variables (they sit right after the globals), or an out-of-bounds write. Never seen so far. |
 
 ### 🟨 RRR — restart counter (yellow)
 
@@ -160,7 +166,7 @@ ATmega328P: 32 KB flash (30720 B usable next to the 2 KB Optiboot bootloader), 2
 | version | flash used | flash free | RAM used by globals | RAM free for the stack |
 |---|---|---|---|---|
 | v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
-| v2 | 26692 B (86 %) | 4028 B | 1349 B (65 %) | 699 B |
+| v2 | 26948 B (87 %) | 3772 B | 1355 B (66 %) | 693 B |
 
 In v1.5.1, `game_time` alone used about 400 bytes of stack. On the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
 

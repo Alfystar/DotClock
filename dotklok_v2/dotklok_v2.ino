@@ -66,7 +66,7 @@ char REV[]="2.0";
  */
 #define DIAG_MAGIC    0xD07C2000UL
 #define STACK_CANARY  0xC5
-#define DIAG_COLD_MS  3000  // diagnostics screen time after a normal power-on
+#define DIAG_HOLD_MS  3000  // hold B3+B4 this long to open the diagnostics screen
 #define DIAG_MIN_CANARIES 64  // random power-on RAM has ~3 of them in 700 bytes
 
 #define BOOT_COLD     1  // power was lost (or first power-on)
@@ -362,21 +362,47 @@ boolean change_animation(){
   
     //if(DEBUG) { Serial.println(F("change_animation: begin")); }
 
-    if(!b1.isPressed() && !b2.isPressed() && b3.uniquePress()){
-      animation--;
-      if(animation<1)  animation=ani_max; // roll-over
-      //if(DEBUG) { Serial.print(F("change_animation / animation: ")); Serial.println(animation); }
-      delay(BUTTON); // helps debounce buttons
-      return true;
+    // v2: B3/B4 act on release, so that holding both for DIAG_HOLD_MS can open
+    // the diagnostics screen without changing animation. Pins are read
+    // directly (B3 = D8, B4 = D7, active low) to leave the Button objects'
+    // edge state untouched for the setting modes (B1/B2 + B3/B4).
+    static uint8_t held = 0;          // bit0 = B3, bit1 = B4 seen pressed
+    static bool cancel = false;       // B1/B2 involved or combo used: no action
+    static unsigned long combo_t0 = 0;
+    uint8_t now = (digitalRead(8) ? 0 : 1) | (digitalRead(7) ? 0 : 2);
+    if (now) {
+      held |= now;
+      if (b1.isPressed() || b2.isPressed()) cancel = true;
+      if (now == 3 && !cancel) {
+        if (!combo_t0) combo_t0 = millis() | 1;
+        else if (millis() - combo_t0 >= DIAG_HOLD_MS) {
+          cancel = true;
+          diag_show();                // waits for B3/B4 release, then a press
+          held = 0; cancel = false; combo_t0 = 0;
+          return true;                // the animation redraws from scratch
+        }
+      }
+      else combo_t0 = 0;
+      return false;
     }
-    if(!b1.isPressed() && !b2.isPressed() && b4.uniquePress()){
-      animation++;
-      if(animation>ani_max)  animation=1; // roll-over
-      //if(DEBUG) { Serial.print(F("change_animation / animation: ")); Serial.println(animation); }      
+    // all released
+    if (held) {
+      uint8_t h = held;
+      bool c = cancel;
+      held = 0; cancel = false; combo_t0 = 0;
       delay(BUTTON); // helps debounce buttons
-      return true;
+      if (!c && h == 1) {
+        animation--;
+        if(animation<1)  animation=ani_max; // roll-over
+        return true;
+      }
+      if (!c && h == 2) {
+        animation++;
+        if(animation>ani_max)  animation=1; // roll-over
+        return true;
+      }
+      // both pressed and released before DIAG_HOLD_MS: ignore
     }
-    
     return false;
 }  
 
@@ -794,8 +820,8 @@ void putnum_3x5(byte x, byte y, unsigned int value, byte digits)
   }
 }
 
-// boot diagnostics screen, shown after the version: 3 s after a power-on,
-// until a button (B1-B4) is pressed after any other reset
+// diagnostics screen about the last boot, opened by holding B3+B4 for 3 s
+// (see change_animation) and closed by pressing any of B1-B4
 //   row 1:  T RRR   T   = boot type: 1 cold (power lost), 2 warm, 3 warm + diag data overwritten
 //                   RRR = warm resets since power-on
 //   row 2:  SSS AA  SSS = min free stack bytes in the previous run (0 = stack overflow) [T=2 only]
@@ -820,18 +846,14 @@ void diag_show()
   putnum_3x5(0,  11, diag_mcusr, 2);
   putnum_3x5(16, 11, diag_sw_jump ? 1 : 0, 1);
 
-  if (diag_boot_type == BOOT_COLD) {
-    // normal power-on: show it briefly, then start the clock
-    delay(DIAG_COLD_MS);
-  }
-  else {
-    // the MCU restarted with power on: keep the screen until B1-B4 is pressed
-    // (pins 5..8, active low), so it can be read/photographed
-    while (digitalRead(5) && digitalRead(6) && digitalRead(7) && digitalRead(8));
-    delay(BUTTON);
-    while (!digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8));
-    delay(BUTTON);
-  }
+  // shown on demand (B3+B4 held): wait until every button is released,
+  // then for a press and release of any of B1-B4 (pins 5..8, active low)
+  while (!digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8));
+  delay(BUTTON);
+  while (digitalRead(5) && digitalRead(6) && digitalRead(7) && digitalRead(8));
+  delay(BUTTON);
+  while (!digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8));
+  delay(BUTTON);
   ht1632_clear();
 }
 
@@ -914,11 +936,16 @@ void setup()
   // display screen setup, software version display, (and test)
   ht1632_setup();
   ht1632_clear();
-  putchar_3x5(7, 5, REV[0]);
-  putchar_3x5(13, 5, REV[2]);
-  plot(11, 9, 1);
-  delay(1000);
-  diag_show();
+  if (diag_boot_type == BOOT_COLD) {
+    // normal power-on: show the version for a second.
+    // After a restart with power on, go straight back to the clock:
+    // the diagnostics are kept and shown by holding B3+B4 for 3 s.
+    putchar_3x5(7, 5, REV[0]);
+    putchar_3x5(13, 5, REV[2]);
+    plot(11, 9, 1);
+    delay(1000);
+    ht1632_clear();
+  }
   if(DEBUG)  screenTest();
   
   // general set up
