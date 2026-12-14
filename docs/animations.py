@@ -632,9 +632,10 @@ def easter_bunny():
     for s in range(38):
         f = Frame()
         up = s % 4 < 2
-        f.sprite(s - 12, 3 if up else 3, BUNNY[1 if up else 0])
-        for x in range(W):
-            f.p(x, 15)
+        ground(f)
+        f.sprite(2, 7, FLOWER[1]); f.sprite(16, 7, FLOWER[1])   # tulips along the way
+        box(f, s - 12, 3, 14, 12)                                  # it hops in front of them
+        f.sprite(s - 12, 3, BUNNY[1 if up else 0])
         fr.append(f)
     save("easter_bunny", fr)
 
@@ -866,6 +867,12 @@ def fb_rays(f, cx, cy, r, k):         # 8 dots at radius r/8, DIR8 set k
         f.p(cx + cdiv(dx * r, 64), cy + cdiv(dy * r, 64))
 
 
+def box(f, x, y, w, h, v=0):           # fb_box()
+    for i in range(w):
+        for j in range(h):
+            f.p(x + i, y + j, v)
+
+
 def ground(f):
     for x in range(W):
         f.p(x, 15)
@@ -973,9 +980,7 @@ def easter_tomb():
         if t >= 0:
             x = min(9, t - 5)
             spr = RISEN_WALK[t & 1] if x < 9 else RISEN[(t >> 1) & 1]
-            for xx in range(x, x + 5):
-                for yy in range(10, 15):
-                    f.p(xx, yy, 0)
+            box(f, x, 10, 5, 5)
             f.sprite(x, 10, spr)
         fr.append(f)
     save("easter_tomb", fr, 200)

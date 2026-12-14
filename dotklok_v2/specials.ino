@@ -384,6 +384,12 @@ boolean sp_santa(boolean moon)
 
 void fb_ground() { for (byte x = 0; x <= X_MAX; x++)  fb_set(x, Y_MAX, 1); }
 
+// a w x h rectangle set to v (0 = clear what is behind something)
+void fb_box(int8_t x, int8_t y, byte w, byte h, byte v)
+{
+  for (byte i = 0; i < w; i++)  for (byte j = 0; j < h; j++)  fb_set(x + i, y + j, v);
+}
+
 // a disc (or only its rim) of radius r, set to v
 void fb_disc(int8_t cx, int8_t cy, int8_t r, byte v, boolean fill)
 {
@@ -532,7 +538,7 @@ boolean sp_tomb()            // Easter: the stone rolls away, the risen Jesus wa
     if (t >= 0) {                                   // he walks in from the left, then waves
       int8_t x = min(9, t - 5);
       const uint16_t *spr = x < 9 ? ((t & 1) ? SPR_WALK1 : SPR_WALK0) : (((t >> 1) & 1) ? SPR_RISEN1 : SPR_RISEN0);
-      for (int8_t xx = x; xx < x + 5; xx++)  for (byte yy = 10; yy < 15; yy++)  fb_set(xx, yy, 0);
+      fb_box(x, 10, 5, 5, 0);
       fb_bmp(x, 10, spr);
     }
     if (sp_frame(200))  return true;
@@ -686,9 +692,10 @@ boolean sp_befana()
 boolean sp_bunny()
 {
   for (int s = 0; s < 38; s++) {
-    fb_clear();
+    fb_clear();  fb_ground();
+    fb_bmp(2, 7, SPR_FLOWER1);  fb_bmp(16, 7, SPR_FLOWER1);   // tulips along the way
+    fb_box(s - 12, 3, 14, 12, 0);                            // it hops in front of them
     fb_bmp(s - 12, 3, (s % 4 < 2) ? SPR_BUNNY1 : SPR_BUNNY0);
-    for (byte x = 0; x <= X_MAX; x++)  fb_set(x, 15, 1);
     if (sp_frame(200))  return true;
   }
   return false;
