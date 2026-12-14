@@ -211,6 +211,29 @@ chooses the language.
 - **Orthodox Easter**: the Julian computus (Meeus), then +13 days to go from the Julian to the Gregorian calendar
   (valid 1900–2099). It can fall in May. Checked against the known dates 2020–2050.
 - The Easter animations run from two weeks before either Easter to Easter Monday. Good Friday is Easter − 2 days.
-- **Equinoxes and solstices**: computed from the year with Meeus' formulas (the date moves by a day from year to
-  year, e.g. 20 or 21 March).
+- **Equinoxes and solstices**: they are not on a fixed day (the year is ~365.2422 days, the leap years catch up):
+  March 19–21, June 20–22, September 22–23, December 21–22. The clock uses one integer formula per season,
+  `((yy·62 + C) >> 8) − yy/4`, fitted on Meeus' astronomical dates in Italian time: right for 2000–2099 except one
+  June solstice, off by a day.
 - **Summer time**: last Sunday of March and of October, again from `dayOfWeek()` (see the README).
+
+## How the scenes are built
+
+The flash is almost full (98 %), so the scenes are put together from small reusable pieces in `specials.ino`
+instead of one big drawing each:
+
+| piece | what | used by |
+|---|---|---|
+| `fb_ground()` | the ground, a line on the bottom row | seasons, tomb, bunny, snowball fight |
+| `fb_sun()` | a sun with 8 turning rays (`fb_disc()` + `fb_rays()`) | summer, winter |
+| `fb_disc()` | a disc or only its rim | suns, the tomb's stone, the snowball being rolled |
+| `fb_rays()` / `fb_burst()` | 8 dots around a centre | sun rays, fireworks, the snowball hit |
+| `fb_snowman2()` + `fb_arm()` | a two-ball snowman, its arms drawn apart (up or down) | winter, snowball fight (one snowman, drawn twice) |
+| `fb_snow()` | flakes falling and swaying | Santa, snowman, winter |
+| `fb_box()` | a dark rectangle: hides what is behind | the tomb's wall hiding Jesus |
+| `put_bmpf()` | any sprite, mirrored left-right or upside down | everything; the mascots and the sleigh look where they go |
+
+- The tomb's stone is a disc with a rim: only the dot on it moves, so it looks like it rolls.
+- Sprites that are symmetric left-right (36 of 55) are stored as their left half only; `put_bmpf()` draws the other
+  half mirrored. A piece used only once (the crosses, the tomb, the autumn tree) stays a sprite, which costs less
+  than the code to draw it.

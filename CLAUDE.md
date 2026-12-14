@@ -171,7 +171,7 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
   put_X(…, v) per disegnare/cancellare invader, tetris e pac-man. Gli sprite si specchiano con `put_bmpf(…, FLIP_H|FLIP_V)`:
   non aggiungere copie specchiate in sprites.h. Gli sprite simmetrici sinistra-destra sono salvati a metà
   (altezza | `SYM_HALF`, lo decide `c_sprite()` in animations.py): l'altezza va letta con `bmp_h()`.
-  Preferenza dell'utente: scene montate da pezzi atomici riusabili (fb_ground, fb_box, fb_disc, fb_rays, fb_arm,
+  Preferenza dell'utente: scene montate da pezzi atomici riusabili (fb_ground, fb_box, fb_disc, fb_rays, fb_sun, fb_arm,
   fb_snowman2, fb_snow, sprite) invece di un disegno unico; un pezzo usato una volta sola resta sprite se costa meno. Costi misurati (togliendo
   la funzione): sp_tomb ~500 B, sp_winter ~440, sp_snowball ~390, sp_autumn ~360, sp_golgotha ~340, sp_summer ~240,
   sp_spring ~230. Con `DEBUG_BUILD 1` 78 % (~6,7 KB liberi), perché la build di debug

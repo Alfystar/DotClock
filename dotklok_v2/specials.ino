@@ -400,6 +400,13 @@ void fb_disc(int8_t cx, int8_t cy, int8_t r, byte v, boolean fill)
     }
 }
 
+// a sun of radius r with 8 rays at rl/8 pixels (k = which 8 directions: they turn)
+void fb_sun(int8_t cx, int8_t cy, int8_t r, int rl, byte k)
+{
+  fb_disc(cx, cy, r, 1, true);
+  fb_rays(cx, cy, rl, k);
+}
+
 // a snowman's arm, from x towards side (+1 right, -1 left), raised or down
 void fb_arm(int8_t x, int8_t side, boolean up)
 {
@@ -435,8 +442,7 @@ boolean sp_summer()          // the sun with turning rays, the sea, a sailboat
 {
   for (byte s = 0; s < 30; s++) {
     fb_clear();
-    fb_disc(7, 6, 3, 1, true);
-    fb_rays(7, 6, 44, s & 1);
+    fb_sun(7, 6, 3, 44, s & 1);
     for (byte x = 0; x <= X_MAX; x++) {
       byte w = (x + s) % 6;
       fb_set(x, 14 + (w < 3), 1);
@@ -472,8 +478,7 @@ boolean sp_winter()          // snow, the sun in the middle, two snowmen are bui
   for (byte k = 0; k < SNOWFLAKES; k++) { fx[k] = random(X_MAX + 1);  fy[k] = random(Y_MAX + 1); }
   for (byte s = 0; s < 48; s++) {
     fb_clear();  fb_ground();
-    fb_disc(11, 4, 2, 1, true);
-    fb_rays(11, 4, 32, (s >> 1) & 1);
+    fb_sun(11, 4, 2, 32, (s >> 1) & 1);
     for (byte n = 0; n < 2; n++) {
       int8_t x0 = n ? 16 : 1, t = s - 4 - n * 12;
       if (t < 0)  continue;
