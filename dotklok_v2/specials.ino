@@ -72,15 +72,21 @@ void put_dot(int8_t x, int8_t y, byte to)
 }
 
 // a sprite from sprites.h: width, height, one word per column (bit 0 = top),
-// mirrored left-right (FLIP_H) and/or upside down (FLIP_V)
+// mirrored left-right (FLIP_H) and/or upside down (FLIP_V).
+// SYM_HALF in the height: the sprite is symmetric, only its left half
+// (with the middle column) is stored, the right half is the same mirrored.
 #define FLIP_H 1
 #define FLIP_V 2
+#define SYM_HALF 0x80
+
+byte bmp_h(const uint16_t *b) { return pgm_read_byte_near(b + 1) & ~SYM_HALF; }
 
 void put_bmpf(int8_t x, int8_t y, const uint16_t *b, byte to, byte flip)
 {
-  byte w = pgm_read_word_near(b), h = pgm_read_word_near(b + 1);
+  byte w = pgm_read_byte_near(b), h = pgm_read_byte_near(b + 1), half = w;
+  if (h & SYM_HALF) { h &= ~SYM_HALF;  half = (w + 1) / 2; }
   for (byte c = 0; c < w; c++) {
-    uint16_t dots = pgm_read_word_near(b + 2 + c);
+    uint16_t dots = pgm_read_word_near(b + 2 + (c < half ? c : w - 1 - c));
     for (byte r = 0; r < h; r++)
       if (dots & (1u << r))  put_dot(x + ((flip & FLIP_H) ? w - 1 - c : c), y + ((flip & FLIP_V) ? h - 1 - r : r), to);
   }
@@ -517,7 +523,7 @@ boolean sp_tomb()            // Easter: the stone rolls away, the risen Jesus wa
 {
   for (byte s = 0; s < 60; s++) {
     fb_clear();  fb_ground();
-    fb_bmp(0, 0, SPR_TOMB);                         // the rock tomb, its dark doorway
+    fb_bmp(1, 0, SPR_TOMB);                         // the rock tomb, its dark doorway
     int8_t sx = s < 6 ? 8 : 8 + min(11, (s - 6) * 3 / 5);    // the stone rolls away, a mark on it turns
     fb_disc(sx, 11, 3, 0, true);  fb_disc(sx, 11, 3, 1, false);
     fb_set(sx + (int8_t)pgm_read_byte_near(&DIR8[0][sx & 7][0]) * 12 / 64,
@@ -914,7 +920,7 @@ boolean sprite_cross(byte hol, boolean pong, boolean from_right)
     default:            f0 = f1 = SPR_G_ROCKET0;  rocket = true;  break;
 #endif
   }
-  int w = sleigh ? 23 : pgm_read_word_near(f0), h = sleigh ? 10 : pgm_read_word_near(f0 + 1);
+  int w = sleigh ? 23 : pgm_read_word_near(f0), h = sleigh ? 10 : bmp_h(f0);
   int y0 = pong ? Y_MAX + 1 - h : (Y_MAX + 1 - h) / 2;
   int px = 0, py = 0, step = pong ? 2 : 1;
   byte pfr = 0, flip = (from_right == faces_right) ? FLIP_H : 0;   // it looks where it goes

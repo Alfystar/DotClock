@@ -64,8 +64,8 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 30454 B | 845 B       | 1203 B              |
-| v2.5 DEBUG_BUILD 1 | 23878 B | 1026 B | 1022 B   |
+| v2.5     | 30300 B | 845 B       | 1203 B              |
+| v2.5 DEBUG_BUILD 1 | 23924 B | 1026 B | 1022 B   |
 
 ## Architettura del firmware
 
@@ -166,10 +166,11 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- Flash v2.5: **99 % con `DEBUG_BUILD 0` (solo ~266 B liberi)**: ogni aggiunta va compensata. Già fatto: coordinate a 8 bit
+- Flash v2.5: **98 % con `DEBUG_BUILD 0` (solo ~420 B liberi)**: ogni aggiunta va compensata. Già fatto: coordinate a 8 bit
   in fb_set/fb_dot/put_bmp, sfondi statici come sprite, `sprite_cross()` comune a game e pong, una sola funzione
   put_X(…, v) per disegnare/cancellare invader, tetris e pac-man. Gli sprite si specchiano con `put_bmpf(…, FLIP_H|FLIP_V)`:
-  non aggiungere copie specchiate in sprites.h. Costi misurati (togliendo
+  non aggiungere copie specchiate in sprites.h. Gli sprite simmetrici sinistra-destra sono salvati a metà
+  (altezza | `SYM_HALF`, lo decide `c_sprite()` in animations.py): l'altezza va letta con `bmp_h()`. Costi misurati (togliendo
   la funzione): sp_tomb ~500 B, sp_winter ~440, sp_snowball ~390, sp_autumn ~360, sp_golgotha ~340, sp_summer ~240,
   sp_spring ~230. Con `DEBUG_BUILD 1` 78 % (~6,7 KB liberi), perché la build di debug
   **non ha le animazioni delle feste e dei compleanni** (`special_poll()`/`special_show()` dietro `#if !DEBUG_BUILD`, l'LTO

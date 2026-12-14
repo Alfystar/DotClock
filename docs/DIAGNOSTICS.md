@@ -172,8 +172,8 @@ ATmega328P: 32 KB flash (30720 B usable next to the 2 KB Optiboot bootloader), 2
 |---|---|---|---|---|
 | v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
 | v2.0 | 29074 B (94 %) | 1646 B | 1122 B (54 %) | 926 B |
-| v2.5 | 30454 B (99 %) | 266 B | 845 B (41 %) | 1203 B |
-| v2.5 `DEBUG_BUILD 1` (no holidays) | 23878 B (77 %) | 6842 B | 1026 B (50 %) | 1022 B |
+| v2.5 | 30300 B (98 %) | 420 B | 845 B (41 %) | 1203 B |
+| v2.5 `DEBUG_BUILD 1` (no holidays) | 23924 B (77 %) | 6796 B | 1026 B (50 %) | 1022 B |
 
 In v1.5.1, `game_time` alone used about 400 bytes of stack. On the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
 

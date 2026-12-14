@@ -836,7 +836,7 @@ def _tomb():                          # the rock tomb with its dark doorway
         f.p(4 if y > 10 else 5, y); f.p(12 if y > 10 else 11, y)
     for x in range(6, 11):
         f.p(x, 8)
-    return rows_of(f, 0, 16, 15)
+    return rows_of(f, 1, 15, 15)     # from column 1: symmetric, half of it in sprites.h
 
 
 TREE_A, CROSSES, TOMB = _tree(), _crosses(), _tomb()
@@ -964,7 +964,7 @@ def easter_tomb():
     fr = []
     for s in range(60):
         f = Frame(); ground(f)
-        f.sprite(0, 0, TOMB)                                 # the rock tomb, its dark doorway
+        f.sprite(1, 0, TOMB)                                 # the rock tomb, its dark doorway
         sx = 8 + min(11, max(0, s - 6) * 3 // 5)             # the stone rolls away to the right
         fb_disc(f, sx, 11, 3, 0); fb_disc(f, sx, 11, 3, 1, False)
         dx, dy = DIR8[0][sx & 7]
@@ -1037,10 +1037,16 @@ def c_bytes(name, vals):
 
 
 def c_sprite(name, rows):
-    """one sprite as uint16_t words: width, height, then one word per column (bit 0 = top row)"""
+    """one sprite as uint16_t words: width, height, then one word per column (bit 0 = top row).
+    A sprite symmetric left-right keeps only its left half (and the middle column): height | 0x80.
+    A full-screen one symmetric around column 12 is stored 25 wide (column 24 is off the screen)."""
     w, h = len(rows[0]), len(rows)
     assert all(len(r) == w for r in rows) and h <= 16, name
     cols = [sum(1 << y for y in range(h) if rows[y][x] == '#') for x in range(w)]
+    if w == W and cols[1:] == cols[1:][::-1]:
+        cols.append(cols[0]); w += 1
+    if w > 2 and cols == cols[::-1]:
+        cols = cols[:(w + 1) // 2]; h |= 0x80
     return "const uint16_t %s[] PROGMEM = { %d, %d, %s };" % (name, w, h, ", ".join("0x%04X" % c for c in cols))
 
 
