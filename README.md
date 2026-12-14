@@ -73,6 +73,16 @@ serial log at 57600 baud. To make room for them, the debug build has **no holida
 (the holiday sprites still cross game_time). The debug build must fit in the flash (30720 B): if a new feature
 makes it too big, hide something else from it (`#if !DEBUG_BUILD`). The normal build always has everything.
 
+| | normal (`DEBUG_BUILD 0`) | debug (`DEBUG_BUILD 1`) |
+|---|---|---|
+| 5 clock animations, settings menu | yes | yes |
+| holiday sprites crossing game_time | yes | yes |
+| holiday, birthday, anniversary, name day animations | yes | **no** |
+| version at power-up | yes | yes |
+| reset diagnostics (B3+B4 held 1 s) | no | yes |
+| serial log at boot and heartbeat every minute | no | yes |
+| DEBUG mode (B4 held at power-up: debug prints, screen test) | no | yes |
+
 | build | flash | free |
 |---|---|---|
 | normal (`DEBUG_BUILD 0`) | 27214 B (88 %) | 3506 B |
