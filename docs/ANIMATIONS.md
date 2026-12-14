@@ -130,7 +130,7 @@ After the animation the welcome scrolls by:
 | bunny | egg with the time | Good Friday: Golgotha | Easter Sunday and Monday: the tomb |
 |---|---|---|---|
 | ![](img/anim/easter_bunny.gif) | ![](img/anim/easter_egg.gif) | ![](img/anim/easter_golgotha.gif) | ![](img/anim/easter_tomb.gif) |
-| A slim bunny (long ears, eye, round puff tail) hops across the meadow, in front of two tulips. In game_time it is mirrored, to run right to left. | A decorated egg rocks next to the time. | Three crosses on the hill, the middle one the tallest; the sun goes down behind the hill, turning to the right. | The stone rolls away and opens the tomb; the risen Jesus walks in from the left to the middle and waves. |
+| A slim bunny (long ears, eye, round puff tail) hops across the meadow, past two tulip buds. In game_time it is mirrored, to run right to left. | A decorated egg rocks next to the time. | Three crosses on the hill, the middle one the tallest; the sun goes down behind the hill, turning to the right. | The stone rolls away and opens the tomb; the risen Jesus comes out from inside, on the left (hidden by the wall until then), stops in the middle of the doorway and waves. |
 
 On Good Friday only the Golgotha is shown, on Easter Sunday and Monday only the tomb; on the other days of the
 period the bunny and the egg.

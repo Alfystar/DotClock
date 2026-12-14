@@ -633,8 +633,7 @@ def easter_bunny():
         f = Frame()
         up = s % 4 < 2
         ground(f)
-        f.sprite(2, 7, FLOWER[1]); f.sprite(16, 7, FLOWER[1])   # tulips along the way
-        box(f, s - 12, 3, 14, 12)                                  # it hops in front of them
+        f.sprite(2, 7, FLOWER[0]); f.sprite(16, 7, FLOWER[0])   # tulips along the way
         f.sprite(s - 12, 3, BUNNY[1 if up else 0])
         fr.append(f)
     save("easter_bunny", fr)
@@ -970,18 +969,18 @@ def easter_golgotha():
 def easter_tomb():
     fr = []
     for s in range(60):
-        f = Frame(); ground(f)
+        f = Frame()
+        t = s - 22                                           # the risen Jesus comes out from inside, on the left,
+        if t >= 0:                                           # walks to the middle of the doorway and waves
+            x = min(6, t // 2)
+            f.sprite(x, 10, RISEN_WALK[(t >> 1) & 1] if x < 6 else RISEN[(t >> 1) & 1])
+            box(f, 0, 9, 5, 6)                               # hidden behind the wall on the left
+        ground(f)
         f.sprite(1, 0, TOMB)                                 # the rock tomb, its dark doorway
         sx = 8 + min(11, max(0, s - 6) * 3 // 5)             # the stone rolls away to the right
         fb_disc(f, sx, 11, 3, 0); fb_disc(f, sx, 11, 3, 1, False)
         dx, dy = DIR8[0][sx & 7]
         f.p(sx + cdiv(dx * 12, 64), 11 + cdiv(dy * 12, 64))
-        t = s - 22                                           # the risen Jesus walks in from the left, then waves
-        if t >= 0:
-            x = min(9, t - 5)
-            spr = RISEN_WALK[t & 1] if x < 9 else RISEN[(t >> 1) & 1]
-            box(f, x, 10, 5, 5)
-            f.sprite(x, 10, spr)
         fr.append(f)
     save("easter_tomb", fr, 200)
 

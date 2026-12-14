@@ -525,22 +525,22 @@ boolean sp_golgotha()        // Good Friday: three crosses, the sun goes down
   return false;
 }
 
-boolean sp_tomb()            // Easter: the stone rolls away, the risen Jesus walks in and waves
+boolean sp_tomb()            // Easter: the stone rolls away, the risen Jesus comes out and waves
 {
   for (byte s = 0; s < 60; s++) {
-    fb_clear();  fb_ground();
+    fb_clear();
+    int8_t t = s - 22;
+    if (t >= 0) {                                   // from inside, on the left, he walks to the
+      int8_t x = min(6, t / 2);                     // middle of the doorway, then waves
+      fb_bmp(x, 10, x < 6 ? ((t & 2) ? SPR_WALK1 : SPR_WALK0) : (((t >> 1) & 1) ? SPR_RISEN1 : SPR_RISEN0));
+      fb_box(0, 9, 5, 6, 0);                        // hidden behind the wall on the left
+    }
+    fb_ground();
     fb_bmp(1, 0, SPR_TOMB);                         // the rock tomb, its dark doorway
     int8_t sx = s < 6 ? 8 : 8 + min(11, (s - 6) * 3 / 5);    // the stone rolls away, a mark on it turns
     fb_disc(sx, 11, 3, 0, true);  fb_disc(sx, 11, 3, 1, false);
     fb_set(sx + (int8_t)pgm_read_byte_near(&DIR8[0][sx & 7][0]) * 12 / 64,
            11 + (int8_t)pgm_read_byte_near(&DIR8[0][sx & 7][1]) * 12 / 64, 1);
-    int8_t t = s - 22;
-    if (t >= 0) {                                   // he walks in from the left, then waves
-      int8_t x = min(9, t - 5);
-      const uint16_t *spr = x < 9 ? ((t & 1) ? SPR_WALK1 : SPR_WALK0) : (((t >> 1) & 1) ? SPR_RISEN1 : SPR_RISEN0);
-      fb_box(x, 10, 5, 5, 0);
-      fb_bmp(x, 10, spr);
-    }
     if (sp_frame(200))  return true;
   }
   return false;
@@ -693,8 +693,7 @@ boolean sp_bunny()
 {
   for (int s = 0; s < 38; s++) {
     fb_clear();  fb_ground();
-    fb_bmp(2, 7, SPR_FLOWER1);  fb_bmp(16, 7, SPR_FLOWER1);   // tulips along the way
-    fb_box(s - 12, 3, 14, 12, 0);                            // it hops in front of them
+    fb_bmp(2, 7, SPR_FLOWER0);  fb_bmp(16, 7, SPR_FLOWER0);   // tulips along the way
     fb_bmp(s - 12, 3, (s % 4 < 2) ? SPR_BUNNY1 : SPR_BUNNY0);
     if (sp_frame(200))  return true;
   }
