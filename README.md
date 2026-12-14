@@ -53,6 +53,21 @@ From a terminal (Linux, using the `arduino-cli` bundled with the IDE):
 ./build.sh v2 upload /dev/ttyUSB0    # compile and upload
 ```
 
+### Your birthdays and anniversaries
+
+The clock celebrates birthdays, wedding anniversaries, a first kiss and name days. The repository has only example
+dates (`dotklok_v2/dates_example.h`). To put yours: copy that file to `dotklok_v2/my_dates.h`, edit the list and
+compile. When `my_dates.h` exists the compiler uses it instead of the example; it is in `.gitignore`, so it is never
+committed. See [docs/ANIMATIONS.md](docs/ANIMATIONS.md#your-own-dates).
+
+### Debug build
+
+`#define DEBUG_BUILD 0` at the top of `dotklok_v2.ino` is the normal build. With `1` it also builds the debug mode
+(B4 held at power-up), the reset diagnostics (B3+B4 screen, see [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md)) and the
+serial log at 57600 baud. The debug build must still fit in the flash (30720 B): if a new feature makes it too
+big, hide something else from the debug build (`#if !DEBUG_BUILD`, e.g. some holiday animations) to make room for
+the debug code. The normal build always has everything.
+
 ## Serial / programming connector (HDR1)
 
 The board has no USB. It is programmed through **HDR1**, a 6-pin right-angle header with the standard "FTDI" pinout,

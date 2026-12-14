@@ -39,3 +39,6 @@ build/
 
 # serial logs from hardware tests (kept locally)
 logs/
+
+# personal dates (birthdays, anniversaries): see dotklok_v2/dates_example.h
+dotklok_v2/my_dates.h

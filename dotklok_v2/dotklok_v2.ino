@@ -54,27 +54,21 @@ char REV[]="2.5";
 #include "src/ht1632/font.h"
 #include "sprites.h"
 
-/*** BIRTHDAYS AND ANNIVERSARIES (v2.5) ***
- * On these days, every 5 minutes: a gift opens, a heart (birthday), a ring
- * (wedding anniversary) or lips (first kiss) come out, then the wishes scroll
- * by and a cake:
- *   BIRTHDAY:  "AUGURI <NAME> <N> ANNI!"
- *   WEDDING:   "BUON ANNIVERSARIO <NAME> <N> ANNI!" (the name can be empty)
- *   KISS:      "<N> ANNI DAL PRIMO BACIO!" (the name is not used)
- * Name in capitals (A-Z, space), at most 11 characters.
- * Year = birth or wedding year; 0 = unknown, the years are not shown.
+/*** BIRTHDAYS, ANNIVERSARIES, NAME DAYS (v2.5) ***
+ * The personal dates are in my_dates.h, which is NOT in git (.gitignore).
+ * Without it the example dates_example.h is used. To put your own dates:
+ * copy dates_example.h to my_dates.h (same folder), edit the list, compile.
  */
 #define BIRTHDAY 0
 #define WEDDING  1
 #define KISS     2
+#define NAMEDAY  3
 struct Birthday { uint8_t day, month; uint16_t year; uint8_t kind; char name[12]; };
-const Birthday birthdays[] PROGMEM = {
-  { 10,  1, 1990, BIRTHDAY, "MARIO" },
-  { 20,  5, 1990, BIRTHDAY, "MARIA" },
-  { 10,  6, 2020, WEDDING,  "" },          // civil wedding
-  { 10,  6, 2020, WEDDING,  "" },          // religious wedding
-  {  1,  3, 2010, KISS,     "" },          // first kiss
-};
+#if __has_include("my_dates.h")
+#include "my_dates.h"
+#else
+#include "dates_example.h"
+#endif
 #define N_BIRTHDAYS (sizeof(birthdays) / sizeof(birthdays[0]))
 byte special_pending = 0;   // holiday animation to show (specials.ino), run by loop()
 byte hol_bday = 0;          // birthdays[] index of today's birthday
@@ -1019,7 +1013,15 @@ void show_date(const DateTime& t)
   put2_4x7(1, 9, t.day());
   put_slash_4x7(11, 9);
   put2_4x7(15, 9, t.month());
-  for (int i = 0; i < 300 && !any_button(); i++)  delay(10);
+  // v2.5: after 2 s the year takes the place of the weekday, for 2 s
+  for (int i = 0; i < 400 && !any_button(); i++) {
+    if (i == 200) {
+      for (byte x = 0; x <= X_MAX; x++)  for (byte y = 0; y < 8; y++)  plot(x, y, 0);
+      put2_4x7(2, 0, t.year() / 100);
+      put2_4x7(12, 0, t.year() % 100);
+    }
+    delay(10);
+  }
 }
 
 uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)

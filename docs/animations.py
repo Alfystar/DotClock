@@ -138,8 +138,11 @@ def seconds_bar(f, s, x0=0, n=W, ytop=0, ybot=15):
         if i < bot: f.p(x0 + n - 1 - i, ybot)
 
 
-def calendar(f):                 # big_time interlude: weekday + dd/mm
-    f.text(3, 0, "DOM")
+def calendar(f, year=False):     # big_time interlude: weekday (then the year) + dd/mm
+    if year:
+        two(f, f.d47, 2, 0, 20, 5); two(f, f.d47, 12, 0, 26, 5)
+    else:
+        f.text(3, 0, "DOM")
     two(f, f.d47, 1, 9, 13, 5)
     f.cols(11, 9, SLASH7, 7)
     two(f, f.d47, 15, 9, 12, 5)
@@ -150,8 +153,8 @@ def big_time():
     fr = []
     for i in range(20):
         f = Frame(); time_5x12(f, 14, 5); seconds_bar(f, 10 + i * 2, 1, 22); fr.append(f)
-    for i in range(16):
-        f = Frame(); calendar(f); fr.append(f)
+    for i in range(20):
+        f = Frame(); calendar(f, i >= 10); fr.append(f)
     for i in range(8):
         f = Frame(); time_5x12(f, 14, 5); seconds_bar(f, 33 + i * 3, 1, 22); fr.append(f)
     save("big_time", fr)
@@ -415,6 +418,26 @@ TREE_LIGHTS = [(5, 4), (4, 6), (6, 6), (3, 8), (5, 8), (7, 8), (2, 10), (4, 10),
                (7, 12), (9, 12), (1, 12)]
 
 
+SNOWMAN = ['.......#####....', '.......#####....', '.....#########..', '......#.#.#.#...', '......#..#..#...',
+           '......#.....#...', '#......#####....', '.#...#...#...#..', '#.#.#.........#.', '...#.....#.....#',
+           '...#...........#', '...#.....#.....#', '...#...........#', '....#.........#.', '.....#.......#..',
+           '......#######...']
+SNOWMAN_ARM = [[(16, 8), (17, 7), (18, 6), (19, 5), (19, 7), (20, 5)],      # the right arm waves
+               [(16, 8), (17, 7), (17, 6), (17, 5), (18, 4), (16, 4)]]
+
+
+def snowman():
+    fr = []
+    flakes = new_flakes()
+    for s in range(40):
+        f = Frame(); f.sprite(0, 0, SNOWMAN)
+        for (a, b) in SNOWMAN_ARM[(s // 2) % 2]:
+            f.p(a, b)
+        snow(f, flakes, s)
+        fr.append(f)
+    save("xmas_snowman", fr, 200)
+
+
 def tree():
     fr = []
     for i in range(30):
@@ -595,8 +618,10 @@ def cake(f, flicker):
 HEART_M = ['.#.#.', '#####', '#####', '.###.', '..#..']
 RING = [['..###..', '...#...', '.##.##.', '#.....#', '.#...#.', '..###..'],      # the stone, the band
         ['.#.#.#.', '..###..', '.##.##.', '#.....#', '.#...#.', '..###..']]      # the stone sparkles
-LIPS = ['.##.##.', '#######', '#.....#', '.#####.', '..###..']                  # first kiss
-LIPS_KISS = ['.#.#.', '#####', '#.#.#', '.###.']                                 # puckered
+FLOWER = [['...#...', '..###..', '.##.##.', '..###..', '...#...', '...#...', '...#.##', '##.###.'],   # bud
+          ['..#.#..', '.#####.', '##.#.##', '.#####.', '..#.#..', '...#...', '##.#...', '.###.##']]   # in bloom
+BALLOONS = [['###....', '###.###', '###.###', '.#..###', '.#...#.', '..#.#..', '...#...', '...#...'],
+            ['....###', '###.###', '###.###', '###..#.', '.#...#.', '..#.#..', '...#...', '...#...']]
 BEAT = 'LMLMMM'                     # the heart beats: lub-dub, pause
 
 
@@ -618,9 +643,9 @@ def side_bursts(f, k, c):
             burst(f, c[b][0], c[b][1], phase * 4 / 8 * 0.9)
 
 
-def birthday(wedding=False, kiss=False):
+def birthday(wedding=False, kiss=False, nameday=False):
     fr = []
-    item = RING[0] if wedding else LIPS if kiss else HEART
+    item = RING[0] if wedding else FLOWER[0] if kiss else BALLOONS[0] if nameday else HEART
     for s in range(12):                                   # the gift shakes
         f = Frame(); x = 6 + ((s % 2) * 2 - 1 if s > 5 else 0)
         f.sprite(x, 6, GIFT[:3]); f.sprite(x, 9, GIFT[3:]); fr.append(f)
@@ -631,11 +656,10 @@ def birthday(wedding=False, kiss=False):
         f = Frame()
         if wedding:
             gift_open(f, 2, RING[0] if k % 6 < 3 else RING[1])      # the stone sparkles
-        elif kiss:                                               # smack, smack, pause
-            if BEAT[k % 6] == 'L':
-                gift_open(f, 2, LIPS)
-            else:
-                gift_open(f, None); f.sprite(9, 3, LIPS_KISS)
+        elif kiss:                                               # the flower opens
+            gift_open(f, 2, FLOWER[1 if k >= 6 else 0])
+        elif nameday:                                            # the balloons bob
+            gift_open(f, 2, BALLOONS[(k // 3) % 2])
         elif BEAT[k % 6] == 'L':
             gift_open(f, 2)
         else:
@@ -644,10 +668,11 @@ def birthday(wedding=False, kiss=False):
         side_bursts(f, k, c)
         fr.append(f)
     fr += scroll_frames("BUON ANNIVERSARIO ROSSI 6 ANNI!" if wedding else "16 ANNI DAL PRIMO BACIO!" if kiss
+                        else "BUON ONOMASTICO MARIO!" if nameday
                         else "AUGURI MARIO 36 ANNI!")
     for _ in range(26):                                   # then the cake
         f = Frame(); cake(f, lambda: rnd.random() < 0.7); fr.append(f)
-    save("anniversary" if wedding else "first_kiss" if kiss else "birthday", fr)
+    save("anniversary" if wedding else "first_kiss" if kiss else "nameday" if nameday else "birthday", fr)
 
 
 def anniversary():
@@ -656,6 +681,10 @@ def anniversary():
 
 def first_kiss():
     birthday(kiss=True)
+
+
+def nameday():
+    birthday(nameday=True)
 
 
 def c_sprite(name, rows):
@@ -672,8 +701,8 @@ def c_points(name, pts):
 
 def write_header(path):
     g = GAME_SPRITES
-    sprites = [("SPR_SANTA", SANTA), ("SPR_DEER0", DEER[0]), ("SPR_DEER1", DEER[1]), ("SPR_STAR7A", STAR7[0]), ("SPR_STAR7B", STAR7[1]), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
-               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M), ("SPR_RING0", RING[0]), ("SPR_RING1", RING[1]), ("SPR_LIPS", LIPS), ("SPR_LIPS_KISS", LIPS_KISS),
+    sprites = [("SPR_SANTA", SANTA), ("SPR_DEER0", DEER[0]), ("SPR_DEER1", DEER[1]), ("SPR_STAR7A", STAR7[0]), ("SPR_STAR7B", STAR7[1]), ("SPR_TREE", TREE), ("SPR_SNOWMAN", SNOWMAN), ("SPR_BEFANA", BEFANA),
+               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M), ("SPR_RING0", RING[0]), ("SPR_RING1", RING[1]), ("SPR_FLOWER0", FLOWER[0]), ("SPR_FLOWER1", FLOWER[1]), ("SPR_BALLOONS0", BALLOONS[0]), ("SPR_BALLOONS1", BALLOONS[1]),
                ("SPR_BUNNY0", BUNNY[0]), ("SPR_BUNNY1", BUNNY[1]), ("SPR_EGG", EGG),
                ("SPR_PUMPKIN", PUMPKIN), ("SPR_GHOST_BIG0", GHOST_BIG[0]), ("SPR_GHOST_BIG1", GHOST_BIG[1]),
                ("SPR_JOSEPH", JOSEPH), ("SPR_MARY", MARY), ("SPR_MANGER", MANGER)]
@@ -686,7 +715,8 @@ def write_header(path):
              "// Each sprite: width, height, then one word per column, bit 0 = top row.", "#pragma once", ""]
     lines += [c_sprite(n, r) for n, r in sprites]
     lines += ["", c_points("TREE_LIGHTS", TREE_LIGHTS), c_points("PUMPKIN_FACE", PUMPKIN_FACE),
-              c_points("SKY_STARS", SKY_STARS), c_points("SANTA_ARM", SANTA_ARM[0] + SANTA_ARM[1])]
+              c_points("SKY_STARS", SKY_STARS), c_points("SANTA_ARM", SANTA_ARM[0] + SANTA_ARM[1]),
+              c_points("SNOWMAN_ARM", SNOWMAN_ARM[0] + SNOWMAN_ARM[1])]
     open(path, "w").write("\n".join(lines) + "\n")
     print("header written to", path)
 
@@ -697,6 +727,6 @@ if __name__ == "__main__":
         sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
     for fn in (big_time, basic_date_time, game_time, game_themes, pong_time, analog_dot_time, settings_menu,
-               santa_stars, santa_moon, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary, first_kiss):
+               santa_stars, santa_moon, tree, snowman, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary, first_kiss, nameday):
         fn()
     print("GIFs written to", OUT)

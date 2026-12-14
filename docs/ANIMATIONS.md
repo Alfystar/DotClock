@@ -17,7 +17,7 @@ birthdays, which appear by themselves over any animation.
 
 | # | animation | preview | what it shows |
 |---|---|---|---|
-| 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The **seconds** are a line going around the digits: the first 30 s it grows left to right on the top row, the last 30 s it goes on right to left on the bottom row. At second 30 the **calendar** (weekday and day/month) is shown for 3 s. |
+| 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The **seconds** are a line going around the digits: the first 30 s it grows left to right on the top row, the last 30 s it goes on right to left on the bottom row. At second 30 the **calendar** is shown for 4 s: weekday and day/month, after 2 s the year takes the place of the weekday (game_time and pong_time use the same calendar). |
 | 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | Day and month (`13|12`, a short vertical bar between them) above the time in 4x7 digits; every 10 s the year takes their place for 2 s. The seconds run around the edge of the screen, clockwise from the top left corner (76 dots in a minute). The date is set in the settings menu. |
 | 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). Once a minute, at second 30, the calendar for 3 s, as in big_time. |
 | 4 | `pong_time` | ![pong_time](img/anim/pong_time.gif) | A game of pong plays itself. The scores are the time: every minute the left player misses (right score = minutes), every hour the right player misses (left score = hours, minutes back to 00). A dashed net in the middle. Once a minute, at second 30, the calendar for 3 s. |
@@ -46,20 +46,21 @@ They interrupt the current animation for about 10 s, then the animation starts a
 
 | when | period | how often | animations |
 |---|---|---|---|
-| Christmas | 1–30 December | every 5 min | Santa's sleigh (stars or moon), tree with the time, nativity |
+| Christmas | 1–30 December | every 5 min | Santa's sleigh (stars or moon), tree with the time, snowman, nativity |
 | New Year | 31 December – 1 January | every 5 min; the countdown always at 23:59:50 on the 31st | countdown, fireworks, "BUON 2027!" |
 | Befana | 2–6 January | every 5 min | Befana on her broom |
 | Easter, Catholic and Orthodox | two weeks before Easter – Easter Monday | every 5 min | bunny, egg with the time |
 | Halloween | 25 October – 1 November | every 5 min | pumpkin and bat, ghost |
 | birthday | the whole day | every 5 min | gift, heart, wishes, cake |
 | wedding anniversary | the whole day | every 5 min | gift, ring, wishes, cake |
-| first kiss | the whole day | every 5 min | gift, lips, wishes, cake |
+| first kiss | the whole day | every 5 min | gift, flower, wishes, cake |
+| name day | the whole day | every 5 min | gift, balloons, wishes, cake |
 
-How long they last (about): Santa 8 s, tree 10 s, nativity 7 s, New Year 10 s (with the countdown 22 s), Befana 7 s,
+How long they last (about): Santa 8 s, tree 10 s, snowman 8 s, nativity 7 s, New Year 10 s (with the countdown 22 s), Befana 7 s,
 bunny 8 s, egg 10 s, pumpkin 9 s, ghost 10 s, birthday 22 s (gift 8 s, wishes 10 s, cake 4 s). In game_time a holiday
 sprite takes about 3 s to cross the screen.
 
-If a birthday falls on a holiday, the birthday wins. When the two Easters fall close together their periods simply merge
+If a birthday (or anniversary, name day) falls on a holiday, the birthday wins. When the two Easters fall close together their periods simply merge
 (only one Easter is shown). Each time one animation of the period is picked at random. The animations start between
 second 15 and 25 of the minute, away from the minute change and from the calendar at second 30.
 
@@ -69,6 +70,11 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 |---|---|---|---|
 | ![](img/anim/xmas_santa_stars.gif) | ![](img/anim/xmas_santa_moon.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_nativity.gif) |
 | Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars while the snow falls; Santa waves. The same sleigh crosses game_time. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette, and so do the snowflakes. | The lights of the tree twinkle at random; the time stays readable on the right. | Joseph, Mary and the manger under a lean-to with a straw roof; the twinkling comet crosses the sky above it from right to left, with its tail. |
+
+| snowman |
+|---|
+| ![](img/anim/xmas_snowman.gif) |
+| A snowman with a top hat waves while the snow falls. |
 
 ### New Year and Befana
 
@@ -102,18 +108,28 @@ The same as the birthday, but a ring comes out of the gift and its stone sparkle
 
 ![first_kiss](img/anim/first_kiss.gif)
 
-The same again, with lips that kiss (open, puckered, pause) and "<N> ANNI DAL PRIMO BACIO!".
+The same again: a flower comes out as a bud and opens, then "<N> ANNI DAL PRIMO BACIO!".
 
-Birthdays and anniversaries are a table in flash (`dotklok_v2.ino`), easy to extend (names in capitals, at most
-11 characters; year 0 = unknown, the years are not shown):
+### Name day
+
+![nameday](img/anim/nameday.gif)
+
+Two balloons come out of the gift and bob, then "BUON ONOMASTICO <NAME>!".
+
+### Your own dates
+
+The dates are a table in flash. The repository only has example dates, in `dotklok_v2/dates_example.h`.
+To use your own, copy it to **`dotklok_v2/my_dates.h`** (same folder), edit the list and compile: the compiler
+uses `my_dates.h` when it exists (`__has_include`), otherwise the example. `my_dates.h` is in `.gitignore`, so your
+dates stay on your computer. Names in capitals, at most 11 characters; year 0 = unknown, the years are not shown.
 
 ```cpp
 const Birthday birthdays[] PROGMEM = {
   { 10,  1, 1990, BIRTHDAY, "MARIO" },
   { 20,  5, 1990, BIRTHDAY, "MARIA" },
-  { 10,  6, 2020, WEDDING,  "" },          // civil wedding
-  { 10,  6, 2020, WEDDING,  "" },          // religious wedding
-  {  1,  3, 2010, KISS,     "" },          // first kiss
+  { 10,  6, 2020, WEDDING,  "ROSSI" },
+  {  1,  3, 2010, KISS,     "" },
+  { 19,  3,    0, NAMEDAY,  "MARIO" },
 };
 ```
 

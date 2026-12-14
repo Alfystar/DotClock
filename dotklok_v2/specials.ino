@@ -267,6 +267,32 @@ void put_sleigh(int x, int y, byte fr, byte to)   // fr = 0/1: legs and arm
 // Santa's sleigh in a sky of twinkling stars, or in front of the full moon,
 // while the snow falls
 #define SNOWFLAKES 8
+// the snow falls slowly, swaying
+void fb_snow(int8_t *fx, int8_t *fy, byte s)
+{
+  for (byte k = 0; k < SNOWFLAKES; k++) {
+    if (s & 1)  fy[k]++;
+    if (!random(3))  fx[k] += random(-1, 2);
+    if (fy[k] > Y_MAX) { fy[k] = 0;  fx[k] = random(X_MAX + 1); }
+    fb_dot(fx[k], fy[k]);
+  }
+}
+
+// a snowman waving under the snow
+boolean sp_snowman()
+{
+  int8_t fx[SNOWFLAKES], fy[SNOWFLAKES];
+  for (byte k = 0; k < SNOWFLAKES; k++) { fx[k] = random(X_MAX + 1);  fy[k] = random(Y_MAX + 1); }
+  for (byte s = 0; s < 40; s++) {
+    fb_clear();
+    fb_bmp(0, 0, SPR_SNOWMAN);
+    for (byte k = (s & 2) ? 6 : 0, e = k + 6; k < e; k++)
+      fb_set(pgm_read_byte_near(&SNOWMAN_ARM[k][0]), pgm_read_byte_near(&SNOWMAN_ARM[k][1]), 1);
+    fb_snow(fx, fy, s);
+    if (sp_frame(200))  return true;
+  }
+  return false;
+}
 boolean sp_santa(boolean moon)
 {
   int8_t fx[SNOWFLAKES], fy[SNOWFLAKES];
@@ -282,12 +308,7 @@ boolean sp_santa(boolean moon)
       for (byte k = 0; k < sizeof(SKY_STARS) / 2; k++)
         if ((s + k * 3) % 7)  fb_set(pgm_read_byte_near(&SKY_STARS[k][0]), pgm_read_byte_near(&SKY_STARS[k][1]), 1);
     fb_xor = moon;                    // over the moon: dark flakes, dark sleigh
-    for (byte k = 0; k < SNOWFLAKES; k++) {
-      if (s & 1)  fy[k]++;            // the snow falls slowly, swaying
-      if (!random(3))  fx[k] += random(-1, 2);
-      if (fy[k] > Y_MAX) { fy[k] = 0;  fx[k] = random(X_MAX + 1); }
-      fb_dot(fx[k], fy[k]);
-    }
+    fb_snow(fx, fy, s);
     put_sleigh((moon ? 26 : 24) - s, (moon ? 4 : 3) + (int8_t)pgm_read_byte_near(&BOB8[(s / 2) % 8]), (s / 2) & 1, TO_FB);
     fb_xor = false;
     if (sp_frame(150))  return true;
@@ -525,8 +546,8 @@ boolean sp_birthday(const DateTime& t)
   // the lid is lifted, the heart (or the ring) rises out of the box
   // and stops 1 pixel above it, below the lid
   byte kind = pgm_read_byte_near(&birthdays[hol_bday].kind);
-  boolean wedding = kind == WEDDING, kiss = kind == KISS;
-  const uint16_t *item = wedding ? SPR_RING0 : kiss ? SPR_LIPS : SPR_HEART;
+  boolean wedding = kind == WEDDING, kiss = kind == KISS, nameday = kind == NAMEDAY;
+  const uint16_t *item = wedding ? SPR_RING0 : kiss ? SPR_FLOWER0 : nameday ? SPR_BALLOONS0 : SPR_HEART;
   for (byte k = 0; k <= 8; k++) {
     fb_clear();
     fb_gift_open(10 - k, item);
@@ -538,9 +559,13 @@ boolean sp_birthday(const DateTime& t)
   for (byte k = 0; k < 36; k++) {
     fb_clear();
     byte big = (k % 6 == 0 || k % 6 == 2);     // the heart beats: lub-dub, pause
-    if (wedding)  fb_gift_open(2, (k % 6 < 3) ? SPR_RING0 : SPR_RING1);
-    else          fb_gift_open(big ? 2 : 16, item);          // heart or lips...
-    if (!wedding && !big)  fb_bmp(9, 3, kiss ? SPR_LIPS_KISS : SPR_HEART_M);   // ...beating / kissing
+    if (wedding)       fb_gift_open(2, (k % 6 < 3) ? SPR_RING0 : SPR_RING1);   // the stone sparkles
+    else if (kiss)     fb_gift_open(2, k < 6 ? SPR_FLOWER0 : SPR_FLOWER1);     // the flower opens
+    else if (nameday)  fb_gift_open(2, (k / 3) & 1 ? SPR_BALLOONS1 : SPR_BALLOONS0);  // they bob
+    else {
+      fb_gift_open(big ? 2 : 16, SPR_HEART);
+      if (!big)  fb_bmp(9, 3, SPR_HEART_M);
+    }
     fb_bmp(6, -2, SPR_GIFT_LID);
     fb_side_bursts(k, cx, cy);
     if (sp_frame(130))  return true;
@@ -556,14 +581,14 @@ boolean sp_birthday(const DateTime& t)
     else         strcpy_P(s, PSTR("PRIMO BACIO!"));
   }
   else {
-    strcpy_P(s, wedding ? PSTR("BUON ANNIVERSARIO ") : PSTR("AUGURI "));
+    strcpy_P(s, wedding ? PSTR("BUON ANNIVERSARIO ") : nameday ? PSTR("BUON ONOMASTICO ") : PSTR("AUGURI "));
     n = strlen(s);
     for (byte i = 0; i < sizeof(birthdays[0].name) - 1; i++, n++) {
       s[n] = pgm_read_byte_near(&birthdays[hol_bday].name[i]);
       if (!s[n]) break;
     }
     if (s[n - 1] == ' ')  n--;                // empty name
-    if (years) {
+    if (years && !nameday) {
       s[n++] = ' ';
       n += put_num(s + n, years);
       strcpy_P(s + n, PSTR(" ANNI!"));
@@ -591,10 +616,11 @@ void special_show(byte what)
       sp_new_year(RTC.now());
       break;
     case HOL_XMAS:
-      switch (random(4)) {
+      switch (random(5)) {
         case 0:  sp_santa(false); break;   // in the starry sky
         case 1:  sp_santa(true);  break;   // in front of the moon
         case 2:  sp_tree(t);      break;
+        case 3:  sp_snowman();    break;
         default: sp_nativity();   break;
       }
       break;

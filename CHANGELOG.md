@@ -31,10 +31,14 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
 - **Birthdays**: table `birthdays[]` in `dotklok_v2.ino` (day, month, year, name). On the day, every 5 minutes: a gift
   whose lid is lifted, a beating heart with firecrackers on the sides, "AUGURI <NAME> <AGE> ANNI!", a cake.
 - **Wedding anniversaries** in the same table (`WEDDING`): a ring comes out of the gift, "BUON ANNIVERSARIO <N> ANNI!".
-  **First kiss** (`KISS`): lips that kiss, "<N> ANNI DAL PRIMO BACIO!".
+  **First kiss** (`KISS`): a flower opens, "<N> ANNI DAL PRIMO BACIO!". **Name days** (`NAMEDAY`): two balloons,
+  "BUON ONOMASTICO <NAME>!".
+- The dates are in `my_dates.h` (not in git); without it the anonymous `dates_example.h` is used (`__has_include`).
+- Christmas: a **snowman** waving under the snow.
+- The calendar (big_time, game_time, pong_time) shows the year in place of the weekday after 2 s (4 s in all).
 - The reset diagnostics (B3+B4 screen, serial log, heartbeat, stack canary) are built only with `DEBUG_BUILD 1`.
   The normal build keeps only "power-on or restart?" (the version is shown only after a power-on) and has no serial
-  output: 26390 B of flash instead of 29818 B, 843 B of RAM instead of 1043 B.
+  output: about 3.4 KB less flash and 200 B less RAM than the debug build.
 - `DEBUG_BUILD` (default 0): the debug mode (B4 at power-up, debug prints, screen test) is built only when it is 1;
   otherwise `DEBUG` is a constant false and the compiler leaves that code out (~400 B of flash).
 - Flash freed by factoring: big_time's four digit-scrolling copies are one loop (`big_slots()`), its hour/minute
