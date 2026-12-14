@@ -721,37 +721,17 @@ void puttime_5x12(int x_hour, int y_hour, int x_min, int y_min, byte hour, byte 
 
 } // end function
 
-void put_sprite(int x, int y, const uint8_t sprite[8])
+// v2.5: one function draws (v = 1) and erases (v = 0) each sprite
+void put_sprite(int x, int y, const uint8_t sprite[8], byte v)
 {
-  byte dots;
-
   for (char col=0; col<= 7; col++) {
-    dots = pgm_read_byte_near(&sprite[col]);
-    for (char row=0; row <= 7; row++) {
-      if (dots & (128>>row)){   
-        //if(x+row>=0 && x+row<=X_MAX && y+col>=0 && y+col<=Y_MAX) plot(x+row, y+col, dots & (128>>row));
-        if(x+row>=0 && x+row<=X_MAX && y+col>=0 && y+col<=Y_MAX) plot(x+row, y+col, 1);
-      }
-      //else 
-      //if(x>=0 && x<=X_MAX && y>=0 && y<=Y_MAX) plot(x+row, y+col, 0);
-      //plot(x+col, y+row, dots);
-    }
+    byte dots = pgm_read_byte_near(&sprite[col]);
+    for (char row=0; row <= 7; row++)
+      if (dots & (128>>row))
+        if(x+row>=0 && x+row<=X_MAX && y+col>=0 && y+col<=Y_MAX) plot(x+row, y+col, v);
   }
 }
 
-void del_sprite(int x, int y, const uint8_t sprite[8])
-{
-  byte dots;
-
-  for (char col=0; col<= 7; col++) {
-    dots = pgm_read_byte_near(&sprite[col]);
-    for (char row=0; row <= 7; row++) {
-      if (dots & (128>>row)){
-        if(x+row>=0 && x+row<=X_MAX && y+col>=0 && y+col<=Y_MAX) plot(x+row, y+col, 0);
-      }
-    }
-  }
-}
 
 // invader()
 // a space invader randomly wanders in and out of the screen
@@ -799,28 +779,28 @@ boolean invader()
   //while(x>-9 && x<X_MAX+8 && y>-9 && y<Y_MAX+8) {
   while(x>-8 && x<X_MAX+8 && y>-8 && y<Y_MAX+8) {
     if(this_sprite) {
-      put_sprite(x,y, sprite_00);
+      put_sprite(x,y, sprite_00, 1);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
       if( anim_wait(100) )  return true; // v2: button pressed
-      del_sprite(x,y, sprite_00);
-      put_sprite(x,y, sprite_01);
+      put_sprite(x,y, sprite_00, 0);
+      put_sprite(x,y, sprite_01, 1);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
       if( anim_wait(100) )  return true; // v2: button pressed
-      del_sprite(x,y, sprite_01);
+      put_sprite(x,y, sprite_01, 0);
     }
     else {
-      put_sprite(x,y, sprite_02);
+      put_sprite(x,y, sprite_02, 1);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
       if( anim_wait(100) )  return true; // v2: button pressed
-      del_sprite(x,y, sprite_02);
-      put_sprite(x,y, sprite_03);
+      put_sprite(x,y, sprite_02, 0);
+      put_sprite(x,y, sprite_03, 1);
       while( PAUSE && b5.isPressed( )); // pause mode for photos
       if( anim_wait(100) )  return true; // v2: button pressed
-      del_sprite(x,y, sprite_03);
+      put_sprite(x,y, sprite_03, 0);
     }
 
-    //if(this_sprite)  del_sprite(x,y, sprite_01);
-    //else             del_sprite(x,y, sprite_03);
+    //if(this_sprite)  put_sprite(x,y, sprite_01, 0);
+    //else             put_sprite(x,y, sprite_03, 0);
 
     if(random(0,2))      x+=x_inc;
     else { 
@@ -843,31 +823,15 @@ boolean invader()
  * display memory, with its upper left at the given coordinate
  * This is unoptimized and simply uses plot() to draw each dot.
  */
-void put_tetris(byte x, byte y, char c)
+void put_tetris(byte x, byte y, char c, byte v)
 {
-  byte dots;
-
   for (char col=0; col< 8; col++) {
-    dots = pgm_read_byte_near(&tetris_8x8[c][col]);
-    for (char row=0; row < 8; row++) {
-      if (dots & (128>>row))   	     // 8 rows.
-        plot(x+col, y+row, 1);
-    }
+    byte dots = pgm_read_byte_near(&tetris_8x8[c][col]);
+    for (char row=0; row < 8; row++)
+      if (dots & (128>>row))  plot(x+col, y+row, v);   // 8 rows
   }
 }
 
-void del_tetris(byte x, byte y, char c)
-{
-  byte dots;
-
-  for (char col=0; col< 8; col++) {
-    dots = pgm_read_byte_near(&tetris_8x8[c][col]);
-    for (char row=0; row < 8; row++) {
-      if (dots & (128>>row))   	     // 8 rows.
-        plot(x+col, y+row, 0);
-    }
-  }
-}
 
 boolean tetris_fall(int del){
   
@@ -877,10 +841,10 @@ boolean tetris_fall(int del){
   int shape=random(0,8);
   
   for(int i=0; i<24; i++){
-    put_tetris(x,y,shape);
+    put_tetris(x,y,shape,1);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
     if( anim_wait(del) )  return true; // v2: button pressed
-    del_tetris(x,y,shape);
+    put_tetris(x,y,shape,0);
     y++;
   }
   return false;
@@ -891,35 +855,15 @@ boolean tetris_fall(int del){
  * display memory, with its upper left at the given coordinate
  * This is unoptimized and simply uses plot() to draw each dot.
  */
-void put_pacman(byte x, byte y, char c)
+void put_pacman(byte x, byte y, char c, byte v)
 {
-  uint16_t dots;
-
   for (char col=0; col< 12; col++) {
-    dots = pgm_read_word_near(&pacman_12x12[c][col]);
-    for (uint16_t row=0; row < 11; row++) {
-      if (dots & (1024>>row))   	     // 11 rows.
-        plot(x+col, y+row, 1);
-      //else 
-        //plot(x+col, y+row, 0);
-    }
+    uint16_t dots = pgm_read_word_near(&pacman_12x12[c][col]);
+    for (byte row=0; row < 11; row++)
+      if (dots & (1024>>row))  plot(x+col, y+row, v);  // 11 rows
   }
 }
 
-void del_pacman(byte x, byte y, char c)
-{
-  uint16_t dots;
-
-  for (char col=0; col< 12; col++) {
-    dots = pgm_read_word_near(&pacman_12x12[c][col]);
-    for (uint16_t row=0; row < 11; row++) {
-      if (dots & (1024>>row))   	     // 11 rows.
-        plot(x+col, y+row, 0);
-      //else 
-        //plot(x+col, y+row, 0);
-    }
-  }
-}
 
 // pacman(del)
 // pacman eats across the screen from right to left
@@ -930,23 +874,23 @@ boolean pacman(int del){
   int y=2;
   
   for(int i=0; i<18; i++){
-    put_pacman(x,y,0);
+    put_pacman(x,y,0,1);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
     if( anim_wait(del) )  return true; // v2: button pressed
-    del_pacman(x,y,0);
-    put_pacman(x,y,1);
+    put_pacman(x,y,0,0);
+    put_pacman(x,y,1,1);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
     if( anim_wait(del) )  return true; // v2: button pressed
-    del_pacman(x,y,1);
+    put_pacman(x,y,1,0);
     x--;
-    put_pacman(x,y,2);
+    put_pacman(x,y,2,1);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
     if( anim_wait(del) )  return true; // v2: button pressed
-    del_pacman(x,y,2);
-    put_pacman(x,y,1);
+    put_pacman(x,y,2,0);
+    put_pacman(x,y,1,1);
     while( PAUSE && b5.isPressed( )); // pause mode for photos
     if( anim_wait(del) )  return true; // v2: button pressed
-    del_pacman(x,y,1);
+    put_pacman(x,y,1,0);
     x--;
   }
   return false;

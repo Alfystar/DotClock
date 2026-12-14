@@ -71,16 +71,22 @@ void put_dot(int8_t x, int8_t y, byte to)
   else              plot(x, y, to);
 }
 
-// a sprite from sprites.h: width, height, one word per column (bit 0 = top)
-void put_bmp(int8_t x, int8_t y, const uint16_t *b, byte to)
+// a sprite from sprites.h: width, height, one word per column (bit 0 = top),
+// mirrored left-right (FLIP_H) and/or upside down (FLIP_V)
+#define FLIP_H 1
+#define FLIP_V 2
+
+void put_bmpf(int8_t x, int8_t y, const uint16_t *b, byte to, byte flip)
 {
   byte w = pgm_read_word_near(b), h = pgm_read_word_near(b + 1);
   for (byte c = 0; c < w; c++) {
     uint16_t dots = pgm_read_word_near(b + 2 + c);
     for (byte r = 0; r < h; r++)
-      if (dots & (1u << r))  put_dot(x + c, y + r, to);
+      if (dots & (1u << r))  put_dot(x + ((flip & FLIP_H) ? w - 1 - c : c), y + ((flip & FLIP_V) ? h - 1 - r : r), to);
   }
 }
+
+void put_bmp(int8_t x, int8_t y, const uint16_t *b, byte to) { put_bmpf(x, y, b, to, 0); }
 
 void fb_bmp(int8_t x, int8_t y, const uint16_t *b) { put_bmp(x, y, b, TO_FB); }
 
@@ -302,13 +308,18 @@ boolean special_poll()
 
 // Santa's sleigh: a reindeer, the reins, Santa waving (inverted when fb_xor is on)
 
-void put_sleigh(int8_t x, int8_t y, byte fr, byte to)   // fr = 0/1: legs and arm
+// x of something o pixels from the sleigh's left, w wide: mirrored when flip
+// (the sleigh is 23 pixels wide)
+int8_t sleigh_x(int8_t x, byte o, byte w, byte flip) { return flip ? x + 23 - o - w : x + o; }
+
+void put_sleigh(int8_t x, int8_t y, byte fr, byte to, byte flip)   // fr = 0/1: legs and arm; flip: going right
 {
-  put_bmp(x, y + 2, fr ? SPR_DEER1 : SPR_DEER0, to);
-  for (byte k = 0; k < 5; k++)  put_dot(x + 6 + k, y + 5 + (k >= 2), to);   // the reins
-  put_bmp(x + 10, y, SPR_SANTA, to);
+  const uint16_t *deer = fr ? SPR_DEER1 : SPR_DEER0;
+  put_bmpf(sleigh_x(x, 0, pgm_read_word_near(deer), flip), y + 2, deer, to, flip);
+  for (byte k = 0; k < 5; k++)  put_dot(sleigh_x(x, 6 + k, 1, flip), y + 5 + (k >= 2), to);   // the reins
+  put_bmpf(sleigh_x(x, 10, pgm_read_word_near(SPR_SANTA), flip), y, SPR_SANTA, to, flip);
   for (byte k = fr * 2; k < fr * 2 + 2; k++)                                 // the arm waves
-    put_dot(x + 10 + pgm_read_byte_near(&SANTA_ARM[k][0]), y + pgm_read_byte_near(&SANTA_ARM[k][1]), to);
+    put_dot(sleigh_x(x, 10 + pgm_read_byte_near(&SANTA_ARM[k][0]), 1, flip), y + pgm_read_byte_near(&SANTA_ARM[k][1]), to);
 }
 
 // Santa's sleigh in a sky of twinkling stars, or in front of the full moon,
@@ -356,7 +367,7 @@ boolean sp_santa(boolean moon)
         if ((s + k * 3) % 7)  fb_set(pgm_read_byte_near(&SKY_STARS[k][0]), pgm_read_byte_near(&SKY_STARS[k][1]), 1);
     fb_xor = moon;                    // over the moon: dark flakes, dark sleigh
     fb_snow(fx, fy, s);
-    put_sleigh((moon ? 26 : 24) - s, (moon ? 4 : 3) + (int8_t)pgm_read_byte_near(&BOB8[(s / 2) % 8]), (s / 2) & 1, TO_FB);
+    put_sleigh((moon ? 26 : 24) - s, (moon ? 4 : 3) + (int8_t)pgm_read_byte_near(&BOB8[(s / 2) % 8]), (s / 2) & 1, TO_FB, 0);
     fb_xor = false;
     if (sp_frame(150))  return true;
   }
@@ -880,11 +891,11 @@ void special_show(byte what)
 boolean sprite_cross(byte hol, boolean pong, boolean from_right)
 {
   const uint16_t *f0, *f1;
-  boolean rocket = false, sleigh = false;
+  boolean rocket = false, sleigh = false, faces_right = false;
   switch (hol) {
     case HOL_XMAS:      sleigh = true;  f0 = f1 = SPR_SANTA;  break;   // Santa's sleigh
     case HOL_BEFANA:    f0 = SPR_G_BEFANA0;  f1 = SPR_G_BEFANA1;  break;
-    case HOL_EASTER:    f0 = SPR_G_BUNNY0;   f1 = SPR_G_BUNNY1;   break;
+    case HOL_EASTER:    f0 = SPR_BUNNY0;  f1 = SPR_BUNNY1;  faces_right = true;  break;
     case HOL_HALLOWEEN:
       if (random(2)) { f0 = SPR_G_GHOST0;  f1 = SPR_G_GHOST1; }
       else           { f0 = SPR_G_BAT0;    f1 = SPR_G_BAT1; }
@@ -906,11 +917,11 @@ boolean sprite_cross(byte hol, boolean pong, boolean from_right)
   int w = sleigh ? 23 : pgm_read_word_near(f0), h = sleigh ? 10 : pgm_read_word_near(f0 + 1);
   int y0 = pong ? Y_MAX + 1 - h : (Y_MAX + 1 - h) / 2;
   int px = 0, py = 0, step = pong ? 2 : 1;
-  byte pfr = 0;
+  byte pfr = 0, flip = (from_right == faces_right) ? FLIP_H : 0;   // it looks where it goes
   for (int i = 0; i <= X_MAX + 8 + w; i += step) {
     if (i) {                                            // erase the previous frame
-      if (sleigh)  put_sleigh(px, py, pfr, 0);
-      else         put_bmp(px, py, pfr ? f1 : f0, 0);
+      if (sleigh)  put_sleigh(px, py, pfr, 0, flip);
+      else         put_bmpf(px, py, pfr ? f1 : f0, 0, flip);
     }
     int x = from_right ? X_MAX + 1 - i : i - w;
     for (int c = 0; c <= 6; c++)                        // and what is left behind
@@ -922,10 +933,10 @@ boolean sprite_cross(byte hol, boolean pong, boolean from_right)
     pfr = ((pong ? i : x) >> 1) & 1;                    // legs / wings, and a hop
     py = y0 + ((!rocket && pfr) ? (pong ? -1 : 1) : 0);
     px = x;
-    if (sleigh)  put_sleigh(x, py, pfr, 1);
-    else         put_bmp(x, py, pfr ? f1 : f0, 1);
-    if (rocket)
-      for (byte k = 1; k < 5; k++)  if (random(10) < 6)  plot(x + w + k, y0 + 2 + random(-1, 2), 1);
+    if (sleigh)  put_sleigh(x, py, pfr, 1, flip);
+    else         put_bmpf(x, py, pfr ? f1 : f0, 1, flip);
+    if (rocket)                                         // the flames, behind
+      for (byte k = 1; k < 5; k++)  if (random(10) < 6)  plot(from_right ? x + w + k : x - 1 - k, y0 + 2 + random(-1, 2), 1);
     if (anim_wait(pong ? 120 : 70))  return true;
   }
   return false;

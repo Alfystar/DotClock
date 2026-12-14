@@ -1008,6 +1008,8 @@ def pong_mascot(name, frames, from_right):
     """a player scored: the mascot comes in from that player's side and hops across the field"""
     fr = []
     w, h = len(frames[0][0]), len(frames[0])
+    if not from_right:                  # the sprites look left: mirrored to go right (put_bmpf FLIP_H)
+        frames = [[r[::-1] for r in f] for f in frames]
     for i in range(0, W + w + 2, 2):
         f = Frame()
         two(f, f.d35, 4, 0, 14, 4); two(f, f.d35, 13, 0, 6, 4)
@@ -1059,7 +1061,7 @@ def write_header(path):
                ("SPR_MUSHROOM0", MUSHROOM[0]), ("SPR_MUSHROOM1", MUSHROOM[1]), ("SPR_P_SNOWMAN", P_SNOWMAN),
                ("SPR_TREE_A", TREE_A), ("SPR_CROSSES", CROSSES), ("SPR_TOMB", TOMB)]
     for name, frames in g.items():
-        if name == "sleigh":            # drawn by put_sleigh() from SANTA, DEER and SANTA_ARM
+        if name in ("sleigh", "bunny"):  # put_sleigh() draws the sleigh; the bunny is BUNNY mirrored by put_bmpf()
             continue
         for i, fr in enumerate(frames):
             sprites.append(("SPR_G_%s%d" % (name.upper(), i), fr))

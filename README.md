@@ -85,8 +85,8 @@ makes it too big, hide something else from it (`#if !DEBUG_BUILD`). The normal b
 
 | build | flash | free |
 |---|---|---|
-| normal (`DEBUG_BUILD 0`) | 30610 B (99 %) | 110 B |
-| debug (`DEBUG_BUILD 1`) | 24012 B (78 %) | 6708 B |
+| normal (`DEBUG_BUILD 0`) | 30454 B (99 %) | 266 B |
+| debug (`DEBUG_BUILD 1`) | 23878 B (77 %) | 6842 B |
 
 ## Serial / programming connector (HDR1)
 
