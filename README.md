@@ -53,20 +53,30 @@ From a terminal (Linux, using the `arduino-cli` bundled with the IDE):
 ./build.sh v2 upload /dev/ttyUSB0    # compile and upload
 ```
 
-### Your birthdays and anniversaries
+### Your data: dates and language
 
-The clock celebrates birthdays, wedding anniversaries, a first kiss and name days. The repository has only example
-dates (`dotklok_v2/dates_example.h`). To put yours: copy that file to `dotklok_v2/my_dates.h`, edit the list and
-compile. When `my_dates.h` exists the compiler uses it instead of the example; it is in `.gitignore`, so it is never
+The clock celebrates birthdays, wedding anniversaries, a first kiss and name days, and it speaks Italian or English.
+The repository has only example data (`dotklok_v2/my_data_example.h`): Italian, and example dates. To put yours:
+copy that file to `dotklok_v2/my_data.h`, set `LANGUAGE` (`LANG_IT` or `LANG_EN`), edit the list of dates and
+compile. When `my_data.h` exists the compiler uses it instead of the example; it is in `.gitignore`, so it is never
 committed. See [docs/ANIMATIONS.md](docs/ANIMATIONS.md#your-own-dates).
+
+All the texts shown on the display are in `dotklok_v2/lang.h`, one block per language. To add a language, add a
+`LANG_xx` number there, copy the English block, translate it and set `LANGUAGE LANG_xx` in your `my_data.h`
+(the 5x7 font has only capitals A-Z, digits, space, `!` and `/`).
 
 ### Debug build
 
 `#define DEBUG_BUILD 0` at the top of `dotklok_v2.ino` is the normal build. With `1` it also builds the debug mode
 (B4 held at power-up), the reset diagnostics (B3+B4 screen, see [docs/DIAGNOSTICS.md](docs/DIAGNOSTICS.md)) and the
-serial log at 57600 baud. The debug build must still fit in the flash (30720 B): if a new feature makes it too
-big, hide something else from the debug build (`#if !DEBUG_BUILD`, e.g. some holiday animations) to make room for
-the debug code. The normal build always has everything.
+serial log at 57600 baud. To make room for them, the debug build has **no holiday and birthday animations**
+(the holiday sprites still cross game_time). The debug build must fit in the flash (30720 B): if a new feature
+makes it too big, hide something else from it (`#if !DEBUG_BUILD`). The normal build always has everything.
+
+| build | flash | free |
+|---|---|---|
+| normal (`DEBUG_BUILD 0`) | 27214 B (88 %) | 3506 B |
+| debug (`DEBUG_BUILD 1`) | 23742 B (77 %) | 6978 B |
 
 ## Serial / programming connector (HDR1)
 

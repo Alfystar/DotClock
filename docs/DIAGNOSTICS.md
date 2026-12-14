@@ -2,7 +2,8 @@
 
 > Since v2.5 all of this (the B3+B4 screen and the serial output) is built only with `#define DEBUG_BUILD 1`
 > in `dotklok_v2.ino`. The normal build (`0`) has no diagnostics and no serial output.
-> The debug build must still fit in the flash: if it does not, hide something else from it (`#if !DEBUG_BUILD`).
+> To make room, the debug build has no holiday and birthday animations. It must still fit in the flash: if it does
+> not, hide something else from it (`#if !DEBUG_BUILD`).
 
 DOTKLOK v1.5 restarts by itself about once an hour: the display goes dark and the version number appears again.
 A restart like that can come from four places:
@@ -171,8 +172,8 @@ ATmega328P: 32 KB flash (30720 B usable next to the 2 KB Optiboot bootloader), 2
 |---|---|---|---|---|
 | v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
 | v2.0 | 29074 B (94 %) | 1646 B | 1122 B (54 %) | 926 B |
-| v2.5 | 27084 B (88 %) | 3636 B | 843 B (41 %) | 1205 B |
-| v2.5 `DEBUG_BUILD 1` | 30544 B (99 %) | 176 B | 1043 B (50 %) | 1005 B |
+| v2.5 | 27214 B (88 %) | 3506 B | 843 B (41 %) | 1205 B |
+| v2.5 `DEBUG_BUILD 1` (no holidays) | 23742 B (77 %) | 6978 B | 1026 B (50 %) | 1022 B |
 
 In v1.5.1, `game_time` alone used about 400 bytes of stack. On the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
 

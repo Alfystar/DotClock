@@ -420,11 +420,12 @@ boolean sp_countdown()
 
 boolean sp_new_year(const DateTime& t)
 {
-  char s[12];
+  char s[20];
   uint16_t y = t.year() + (t.month() == 12 ? 1 : 0);   // on the 31st, the year to come
-  strcpy_P(s, PSTR("BUON "));
-  s[5] = '0' + y / 1000;  s[6] = '0' + y / 100 % 10;  s[7] = '0' + y / 10 % 10;  s[8] = '0' + y % 10;
-  s[9] = '!';  s[10] = '\0';
+  strcpy_P(s, PSTR(STR_NEW_YEAR));
+  byte n = strlen(s);
+  n += put_num(s + n, y / 100);  n += put_num(s + n, y % 100 / 10);  n += put_num(s + n, y % 10);
+  s[n++] = '!';  s[n] = '\0';
   if (sp_fireworks(30))  return true;
   return sp_scroll(s);
 }
@@ -570,31 +571,32 @@ boolean sp_birthday(const DateTime& t)
     fb_side_bursts(k, cx, cy);
     if (sp_frame(130))  return true;
   }
-  // the wishes: AUGURI <NAME> <N> ANNI! / BUON ANNIVERSARIO <NAME> <N> ANNI! /
-  // <N> ANNI DAL PRIMO BACIO!
+  // the wishes (lang.h): AUGURI <NAME> <N> ANNI! / BUON ANNIVERSARIO <NAME> <N> ANNI! /
+  // BUON ONOMASTICO <NAME>! / <N> ANNI DAL PRIMO BACIO!
   uint16_t born = pgm_read_word_near(&birthdays[hol_bday].year);
-  byte years = (born && born < t.year()) ? t.year() - born : 0;
-  char s[44];
+  byte years = (born && born < t.year() && !nameday) ? t.year() - born : 0;
+  char s[48];
   byte n = 0;
   if (kiss) {
-    if (years) { n = put_num(s, years);  strcpy_P(s + n, PSTR(" ANNI DAL PRIMO BACIO!")); }
-    else         strcpy_P(s, PSTR("PRIMO BACIO!"));
+    if (!years)  strcpy_P(s, PSTR(STR_KISS));
   }
   else {
-    strcpy_P(s, wedding ? PSTR("BUON ANNIVERSARIO ") : nameday ? PSTR("BUON ONOMASTICO ") : PSTR("AUGURI "));
+    strcpy_P(s, wedding ? PSTR(STR_WEDDING) : nameday ? PSTR(STR_NAMEDAY) : PSTR(STR_BIRTHDAY));
     n = strlen(s);
     for (byte i = 0; i < sizeof(birthdays[0].name) - 1; i++, n++) {
       s[n] = pgm_read_byte_near(&birthdays[hol_bday].name[i]);
       if (!s[n]) break;
     }
     if (s[n - 1] == ' ')  n--;                // empty name
-    if (years && !nameday) {
-      s[n++] = ' ';
-      n += put_num(s + n, years);
-      strcpy_P(s + n, PSTR(" ANNI!"));
-    }
-    else strcpy_P(s + n, PSTR("!"));
+    if (years)  s[n++] = ' ';
   }
+  if (years) {                                // <N> ANNI / 1 ANNO
+    n += put_num(s + n, years);
+    strcpy_P(s + n, years == 1 ? PSTR(STR_YEAR) : PSTR(STR_YEARS));
+    if (kiss)  strcat_P(s, PSTR(STR_KISS_SINCE));
+  }
+  else if (!kiss)  s[n] = '\0';
+  strcat_P(s, PSTR("!"));
   if (sp_scroll(s))  return true;
   // and the cake
   for (byte k = 0; k < 30; k++) {

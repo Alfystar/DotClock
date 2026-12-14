@@ -55,20 +55,21 @@ char REV[]="2.5";
 #include "sprites.h"
 
 /*** BIRTHDAYS, ANNIVERSARIES, NAME DAYS (v2.5) ***
- * The personal dates are in my_dates.h, which is NOT in git (.gitignore).
- * Without it the example dates_example.h is used. To put your own dates:
- * copy dates_example.h to my_dates.h (same folder), edit the list, compile.
+ * The personal data (dates and the language) are in my_data.h, which is NOT
+ * in git (.gitignore). Without it my_data_example.h is used. To put your own:
+ * copy my_data_example.h to my_data.h (same folder), edit it, compile.
  */
 #define BIRTHDAY 0
 #define WEDDING  1
 #define KISS     2
 #define NAMEDAY  3
 struct Birthday { uint8_t day, month; uint16_t year; uint8_t kind; char name[12]; };
-#if __has_include("my_dates.h")
-#include "my_dates.h"
+#if __has_include("my_data.h")
+#include "my_data.h"
 #else
-#include "dates_example.h"
+#include "my_data_example.h"
 #endif
+#include "lang.h"            // the texts, in the LANGUAGE chosen above
 #define N_BIRTHDAYS (sizeof(birthdays) / sizeof(birthdays[0]))
 byte special_pending = 0;   // holiday animation to show (specials.ino), run by loop()
 byte hol_bday = 0;          // birthdays[] index of today's birthday
@@ -467,7 +468,10 @@ boolean change_animation(){
 
     // v2.5: a holiday/birthday animation is due: the animation returns and
     // loop() shows it
+#if !DEBUG_BUILD
+    // the debug build has no holiday animations, to make room for the debug code
     if (special_poll()) return true;
+#endif
 
     // v2: B1+B2 held for SET_HOLD_MS (and nothing else) opens the settings menu
     static unsigned long set_t0 = 0;
@@ -999,7 +1003,7 @@ void put2_4x7(byte x, byte y, byte v)
 
 boolean any_button() { return !digitalRead(5) || !digitalRead(6) || !digitalRead(7) || !digitalRead(8); }
 
-const char weekdays[] PROGMEM = "DOMLUNMARMERGIOVENSAB";  // dayOfWeek(): 0 = Sunday
+const char weekdays[] PROGMEM = STR_WEEKDAYS;  // dayOfWeek(): 0 = Sunday
 
 // big_time interlude: the calendar (weekday, day/month) for 3 s.
 // Any button ends it early (the press is then handled by the animation).
@@ -1049,12 +1053,12 @@ void settings_draw(byte page, const int8_t *v, boolean on)
     if (on || page != 4) put2_4x7(15, 1, v[4]); else { putchar_4x7(15, 1, ' '); putchar_4x7(20, 1, ' '); }
   }
   else if (page == 5) {          // 12 or 24 hours
-    put_5x7(3, 0, "ORA");
+    put_5x7(3, 0, STR_SET_12_24);
     if (on) put2_4x7(7, 8, v[5] ? 12 : 24); else { putchar_4x7(7, 8, ' '); putchar_4x7(12, 8, ' '); }
   }
   else {                         // summer time on/off
-    put_5x7(3, 0, "LEG");
-    put_5x7(6, 8, on ? (v[6] ? "SI" : "NO") : "  ");
+    put_5x7(3, 0, STR_SET_DST);
+    put_5x7(6, 8, on ? (v[6] ? STR_YES : STR_NO) : "   ");
   }
   for (byte i = 0; i < SET_PAGES; i++) {   // page indicator on the bottom row
     byte x = 3 + 3 * i;
@@ -1299,12 +1303,15 @@ void loop()
   // bound the animation number
   //animation = constrain(animation,1,ani_max);
   //if(DEBUG)  animation=6; // used to force any animation during testing/debugging
+#if !DEBUG_BUILD
   // v2.5: holiday / birthday animation requested by special_poll()
   if (special_pending) {
     byte what = special_pending;
     special_pending = 0;
     special_show(what);
   }
+#endif
+
 
 #if DEBUG_BUILD
   diag_anim = animation; // remembered across a warm reset

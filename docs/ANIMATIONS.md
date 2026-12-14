@@ -108,7 +108,7 @@ The same as the birthday, but a ring comes out of the gift and its stone sparkle
 
 ![first_kiss](img/anim/first_kiss.gif)
 
-The same again: a flower comes out as a bud and opens, then "<N> ANNI DAL PRIMO BACIO!".
+The same again: a tulip comes out as a bud and opens, then "<N> ANNI DAL PRIMO BACIO!".
 
 ### Name day
 
@@ -118,10 +118,11 @@ Two balloons come out of the gift and bob, then "BUON ONOMASTICO <NAME>!".
 
 ### Your own dates
 
-The dates are a table in flash. The repository only has example dates, in `dotklok_v2/dates_example.h`.
-To use your own, copy it to **`dotklok_v2/my_dates.h`** (same folder), edit the list and compile: the compiler
-uses `my_dates.h` when it exists (`__has_include`), otherwise the example. `my_dates.h` is in `.gitignore`, so your
-dates stay on your computer. Names in capitals, at most 11 characters; year 0 = unknown, the years are not shown.
+The dates are a table in flash. The repository only has example dates, in `dotklok_v2/my_data_example.h`.
+To use your own, copy it to **`dotklok_v2/my_data.h`** (same folder), edit the list and compile: the compiler
+uses `my_data.h` when it exists (`__has_include`), otherwise the example. `my_data.h` is in `.gitignore`, so your
+dates stay on your computer. The same file sets the language of the texts (`#define LANGUAGE LANG_IT` or
+`LANG_EN`, see `lang.h`); the previews on this page are in Italian. Names in capitals, at most 11 characters; year 0 = unknown, the years are not shown.
 
 ```cpp
 const Birthday birthdays[] PROGMEM = {

@@ -31,9 +31,13 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
 - **Birthdays**: table `birthdays[]` in `dotklok_v2.ino` (day, month, year, name). On the day, every 5 minutes: a gift
   whose lid is lifted, a beating heart with firecrackers on the sides, "AUGURI <NAME> <AGE> ANNI!", a cake.
 - **Wedding anniversaries** in the same table (`WEDDING`): a ring comes out of the gift, "BUON ANNIVERSARIO <N> ANNI!".
-  **First kiss** (`KISS`): a flower opens, "<N> ANNI DAL PRIMO BACIO!". **Name days** (`NAMEDAY`): two balloons,
+  **First kiss** (`KISS`): a tulip opens, "<N> ANNI DAL PRIMO BACIO!". **Name days** (`NAMEDAY`): two balloons,
   "BUON ONOMASTICO <NAME>!".
-- The dates are in `my_dates.h` (not in git); without it the anonymous `dates_example.h` is used (`__has_include`).
+- The dates and the language are in `my_data.h` (not in git); without it the anonymous `my_data_example.h` is used
+  (`__has_include`).
+- **Languages**: every text on the display is in `lang.h`, Italian (`LANG_IT`, default) and English (`LANG_EN`);
+  `#define LANGUAGE` in `my_data.h` chooses. "1 ANNO" / "1 YEAR" in the singular.
+- The debug build (`DEBUG_BUILD 1`) leaves out the holiday and birthday animations to make room for the debug code.
 - Christmas: a **snowman** waving under the snow.
 - The calendar (big_time, game_time, pong_time) shows the year in place of the weekday after 2 s (4 s in all).
 - The reset diagnostics (B3+B4 screen, serial log, heartbeat, stack canary) are built only with `DEBUG_BUILD 1`.

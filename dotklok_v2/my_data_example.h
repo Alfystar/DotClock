@@ -1,5 +1,5 @@
-/*** EXAMPLE DATES: used when my_dates.h does not exist.
- * To use your own: copy this file to my_dates.h and edit the list below.
+/*** EXAMPLE DATES: used when my_data.h does not exist.
+ * To use your own: copy this file to my_data.h and edit the list below.
  *
  * BIRTHDAYS, ANNIVERSARIES, NAME DAYS (v2.5) ***
  * On these days, every 5 minutes: a gift opens, something comes out of it,
@@ -12,6 +12,9 @@
  * Name in capitals (A-Z, space), at most 11 characters.
  * Year = birth, wedding or first kiss year; 0 = unknown, the years are not shown.
  */
+// the language of the texts on the display: LANG_IT or LANG_EN (see lang.h)
+#define LANGUAGE LANG_IT
+
 const Birthday birthdays[] PROGMEM = {
   { 10,  1, 1990, BIRTHDAY, "MARIO" },
   { 20,  5, 1990, BIRTHDAY, "MARIA" },

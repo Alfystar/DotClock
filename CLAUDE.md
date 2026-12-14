@@ -14,8 +14,10 @@ DotClock/
 ├── dotklok_v1_5_1/      v1.5.1: codice originale 1.5 + solo le mini-fix per compilare sull'IDE 2. NON SVILUPPARE QUI.
 ├── libraries/           librerie (Button, RTClib, ht1632) per la 1.5.1, già sistemate per l'IDE moderno
 ├── dotklok_v2/          v2: QUI si sviluppa. Le librerie sono incluse in dotklok_v2/src/ (modificabili)
-│   ├── dates_example.h  date di esempio (anonime) per compleanni/anniversari/onomastici
-│   └── my_dates.h       date vere dell'utente: in .gitignore, mai nel repo (se esiste, `__has_include` lo preferisce)
+│   ├── lang.h           tutti i testi del display, un blocco per lingua (LANG_IT, LANG_EN)
+│   ├── my_data_example.h  lingua e date di esempio (anonime) per compleanni/anniversari/onomastici
+│   └── my_data.h        lingua (`#define LANGUAGE`) e date vere dell'utente: in .gitignore, mai nel repo
+│                        (se esiste, `__has_include` lo preferisce all'esempio)
 ├── docs/                PDF del kit (schema a pag. 2, piano di montaggio a pag. 3), foto, disegni del pinout
 │   ├── DIAGNOSTICS.md   come leggere la schermata di diagnostica (foto annotata), memoria, fuse, alimentazione
 │   ├── ANIMATIONS.md    tutte le animazioni (v2.5) con GIF di anteprima, feste e compleanni
@@ -62,8 +64,8 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 27084 B | 843 B       | 1205 B              |
-| v2.5 DEBUG_BUILD 1 | 30544 B | 1043 B | 1005 B   |
+| v2.5     | 27214 B | 843 B       | 1205 B              |
+| v2.5 DEBUG_BUILD 1 | 23742 B | 1026 B | 1022 B   |
 
 ## Architettura del firmware
 
@@ -162,10 +164,12 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- Flash v2.5: 88 % con `DEBUG_BUILD 0` (~3,6 KB liberi); con `DEBUG_BUILD 1` **99 % (176 B liberi)**. A ogni modifica compilare
-  anche con `DEBUG_BUILD 1`: se supera il 100 %, nascondere qualcosa nella build di debug (`#if !DEBUG_BUILD`, per esempio
-  alcune animazioni delle feste) per far posto al codice di debug. La build normale ha sempre tutto.
-- Dati personali: nomi e date veri SOLO in `dotklok_v2/my_dates.h` (ignorato da git). Nel repo, nelle GIF e nei documenti
+- Flash v2.5: 88 % con `DEBUG_BUILD 0` (~3,5 KB liberi); con `DEBUG_BUILD 1` 77 % (~7 KB liberi), perché la build di debug
+  **non ha le animazioni delle feste e dei compleanni** (`special_poll()`/`special_show()` dietro `#if !DEBUG_BUILD`, l'LTO
+  toglie il resto). A ogni modifica compilare anche con `DEBUG_BUILD 1`: se supera il 100 %, nascondere altro nella build
+  di debug (`#if !DEBUG_BUILD`). La build normale ha sempre tutto.
+- Testi del display solo in `lang.h` (mai stringhe fisse nel codice): ogni nuova scritta va aggiunta a tutti i blocchi lingua.
+- Dati personali: nomi e date veri SOLO in `dotklok_v2/my_data.h` (ignorato da git). Nel repo, nelle GIF e nei documenti
   usare solo i dati di esempio (MARIO/MARIA ROSSI).
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` scrive in `display[][]` senza controllare i limiti.
