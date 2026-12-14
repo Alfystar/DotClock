@@ -96,6 +96,7 @@ byte hol_bday = 0;          // birthdays[] index of today's birthday
 #define DIAG_MAGIC    0xD07C2000UL
 #define DIAG_HOLD_MS  1000  // hold B3+B4 this long to open the diagnostics screen
 #define SET_HOLD_MS   1000  // hold B1+B2 this long to open the settings menu
+boolean set_lock = false;   // left with B1+B2 held: do not open again until released
 #define BOOT_COLD     1  // power was lost (or first power-on)
 #define BOOT_WARM     2  // MCU restarted with power on
 
@@ -474,8 +475,10 @@ boolean change_animation(){
 #endif
 
     // v2: B1+B2 held for SET_HOLD_MS (and nothing else) opens the settings menu
+    // (v2.5: not again until both are released, after leaving it with them held)
     static unsigned long set_t0 = 0;
-    if (!digitalRead(6) && !digitalRead(5) && digitalRead(7) && digitalRead(8)) {
+    if (set_lock && digitalRead(6) && digitalRead(5))  set_lock = false;
+    if (!set_lock && !digitalRead(6) && !digitalRead(5) && digitalRead(7) && digitalRead(8)) {
       if (!set_t0) set_t0 = millis() | 1;
       else if (millis() - set_t0 >= SET_HOLD_MS) {
         set_t0 = 0;
@@ -1016,8 +1019,10 @@ void settings_draw(byte page, const int8_t *v, boolean on)
 }
 
 // B1 next page, B2 previous page, B3/B4 -/+ (held: repeat, faster and faster),
-// B1+B2 together: save and exit. The first page is shown at once, while B1+B2
-// (that opened the menu) are still held: they count again once released.
+// B1+B2 together: save and exit (as soon as they have been held SET_HOLD_MS, or
+// when released if pressed shortly). The first page is shown at once, while
+// B1+B2 (that opened the menu) are still held: they count again once released.
+
 void settings_menu()
 {
   static const int8_t lo[SET_PAGES] = { 0,  1,  1,  0,  0, 0, 0 };
@@ -1027,7 +1032,7 @@ void settings_menu()
                           (int8_t)t.hour(), (int8_t)t.minute(), twelve_hour, dst_enabled };
   byte page = 0, held = 0, prev = 0x03, raw_prev = 0x03, ticks = 0;
   boolean on = true, redraw = true, armed = false;
-  unsigned long blink_t = millis(), repeat_t = 0, raw_t = millis();
+  unsigned long blink_t = millis(), repeat_t = 0, raw_t = millis(), both_t = 0;
 
   ht1632_clear();
 
@@ -1049,6 +1054,12 @@ void settings_menu()
       on = true; blink_t = millis(); redraw = true;
     }
     if (!(now & 0x0C))  ticks = 0;
+    // B1+B2 held SET_HOLD_MS: save and exit at once, without waiting for the release
+    if (armed && (now & 0x03) == 0x03) {
+      if (!both_t)  both_t = millis() | 1;
+      else if (millis() - both_t >= SET_HOLD_MS) { set_lock = true;  break; }
+    }
+    else both_t = 0;
     // B1/B2: act on release, so that pressing both means "exit"
     if (armed && (now & 0x03)) held |= now & 0x03;
     else if (held && !(now & 0x03)) {
