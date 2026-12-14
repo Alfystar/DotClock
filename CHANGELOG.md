@@ -65,7 +65,7 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
   where they go; game_time's bunny is the Easter bunny mirrored, no longer a second copy.
 - Easter bunny: it hops on the meadow past two tulip buds (`fb_ground()` and the tulip sprite, reused).
 - **Settings menu**: it opens as soon as B1 + B2 have been held 1 s (no need to release them first); buttons debounced
-  (10 ms); B3 / B4 held repeat every 50 ms after 0.4 s, ±1 for 4 steps, then ±2 for 4 steps, then ±3.
+  (10 ms); B3 / B4 held repeat every 50 ms after 0.4 s, ±1 for 4 steps, then ±2, ±3, ±4 for 4 steps each, then ±5; past the maximum it wraps to the minimum and back.
 - Sprites symmetric left-right (36 of 55) keep only their left half in `sprites.h` (`SYM_HALF`); `put_bmpf()` mirrors the rest.
 - Flash: the frame buffer helpers take 8-bit coordinates, the static backgrounds (tomb, crosses, tree) are sprites,
   invader, tetris and pac-man draw and erase with one function each: the normal build is at 98 % (30380 B).

@@ -163,7 +163,7 @@ Hold **B1 + B2 for 1 s**. Seven pages, shown by the dots on the bottom row; the 
 
 **B1** next page, **B2** previous page, **B3 / B4** −/+, **B1 + B2 together**: save and exit.
 The menu opens as soon as the 1 s is over, while B1 + B2 are still held. Buttons are debounced (10 ms).
-Holding B3 / B4 repeats every 50 ms after 0.4 s and speeds up: ±1 the first 4 steps, ±2 the next 4, then ±3
+Holding B3 / B4 repeats every 50 ms after 0.4 s and speeds up: ±1 the first 4 steps, then ±2, ±3, ±4 (4 steps each), then ±5
 (only ±1 on the short pages: 12/24 h, summer time).
 
 The DS1307 always keeps standard time; with `LEG = SI` (`DST = ON`) the clock adds one hour from the last Sunday of March
