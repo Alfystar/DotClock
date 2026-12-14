@@ -286,7 +286,7 @@ boolean sp_snowman()
   for (byte s = 0; s < 40; s++) {
     fb_clear();
     fb_bmp(0, 0, SPR_SNOWMAN);                       // the whole screen, snow on the ground
-    for (byte k = (s & 2) ? 6 : 0, e = k + 6; k < e; k++)
+    for (byte k = (s & 2) ? 12 : 0, e = k + 12; k < e; k++)      // both arms wave, in turn
       fb_set(pgm_read_byte_near(&SNOWMAN_ARM[k][0]), pgm_read_byte_near(&SNOWMAN_ARM[k][1]), 1);
     fb_snow(fx, fy, s);
     if (sp_frame(200))  return true;
