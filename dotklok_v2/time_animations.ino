@@ -93,10 +93,11 @@ void big_time(){
 
     } // end if now.min != prev.min
 
-    // v2.5: seconds line, top row then bottom row (x 1-22: 0 and 23 are the AM/PM dots)
+    // v2.5: seconds line, top row then bottom row: the whole width in 24 h,
+    // x 1-22 in 12 h (the bottom corners are the AM/PM dots)
     if( time_now.second() != bar_s ){
       bar_s = time_now.second();
-      seconds_bar(1, 22, bar_s, 0, Y_MAX);
+      seconds_bar(twelve_hour ? 1 : 0, twelve_hour ? 22 : 24, bar_s, 0, Y_MAX);
     }
 
     /* CHECK BUTTONS (return to main loop if necessary) */

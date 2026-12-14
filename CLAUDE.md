@@ -64,7 +64,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 30312 B | 845 B       | 1203 B              |
+| v2.5     | 30326 B | 845 B       | 1203 B              |
 | v2.5 DEBUG_BUILD 1 | 23924 B | 1026 B | 1022 B   |
 
 ## Architettura del firmware

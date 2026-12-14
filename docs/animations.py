@@ -153,11 +153,11 @@ def calendar(f, year=False):     # big_time interlude: weekday (then the year) +
 def big_time():
     fr = []
     for i in range(20):
-        f = Frame(); time_5x12(f, 14, 5); seconds_bar(f, 10 + i * 2, 1, 22); fr.append(f)
+        f = Frame(); time_5x12(f, 14, 5); seconds_bar(f, 10 + i * 2, 0, 24); fr.append(f)
     for i in range(20):
         f = Frame(); calendar(f, i >= 10); fr.append(f)
     for i in range(8):
-        f = Frame(); time_5x12(f, 14, 5); seconds_bar(f, 33 + i * 3, 1, 22); fr.append(f)
+        f = Frame(); time_5x12(f, 14, 5); seconds_bar(f, 33 + i * 3, 0, 24); fr.append(f)
     save("big_time", fr)
 
 
