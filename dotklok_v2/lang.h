@@ -28,6 +28,10 @@
 #define STR_YEARS       " YEARS"               // n years
 #define STR_KISS_SINCE  " SINCE OUR FIRST KISS" // <n> years since our first kiss!
 #define STR_KISS        "OUR FIRST KISS"       // year unknown
+#define STR_SPRING      "WELCOME SPRING!"      // change of season
+#define STR_SUMMER      "WELCOME SUMMER!"
+#define STR_AUTUMN      "WELCOME AUTUMN!"
+#define STR_WINTER      "WELCOME WINTER!"
 #else  // LANG_IT
 #define STR_WEEKDAYS    "DOMLUNMARMERGIOVENSAB"
 #define STR_SET_12_24   "ORA"
@@ -42,4 +46,8 @@
 #define STR_YEARS       " ANNI"
 #define STR_KISS_SINCE  " DAL PRIMO BACIO"
 #define STR_KISS        "PRIMO BACIO"
+#define STR_SPRING      "BENVENUTA PRIMAVERA!"
+#define STR_SUMMER      "BENVENUTA ESTATE!"
+#define STR_AUTUMN      "BENVENUTO AUTUNNO!"
+#define STR_WINTER      "BENVENUTO INVERNO!"
 #endif

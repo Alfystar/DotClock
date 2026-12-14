@@ -11,6 +11,9 @@
  * { day, month, year, kind, "NAME" }
  * Name in capitals (A-Z, space, & - ' . also work), at most 11 characters.
  * Year = birth, wedding or first kiss year; 0 = unknown, the years are not shown.
+ * Two or more dates on the same day (e.g. twins): each time one of them is
+ * picked at random. Or write a single entry with both names, e.g. "ANNA & LUCA".
+ * A birthday on the day the season changes: one or the other, at random.
  */
 // the language of the texts on the display: LANG_IT or LANG_EN (see lang.h)
 #define LANGUAGE LANG_IT

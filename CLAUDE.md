@@ -64,8 +64,8 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 27302 B | 843 B       | 1205 B              |
-| v2.5 DEBUG_BUILD 1 | 23846 B | 1026 B | 1022 B   |
+| v2.5     | 30610 B | 845 B       | 1203 B              |
+| v2.5 DEBUG_BUILD 1 | 24012 B | 1026 B | 1022 B   |
 
 ## Architettura del firmware
 
@@ -74,6 +74,8 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 - v2.5: le animazioni sono 5, in ordine: big_time, basic_date_time, game_time, pong_time, analog_dot_time (`ani_max 5`).
   Le altre 7 (float, seconds, percent, column, random_dot, binary_year, scroll_time) e il codice morto sono stati tolti:
   stanno nel tag git `v2.0`. Tutte mostrano anche la data (big/game/pong: `show_date()` al secondo 30; basic e analog fissa).
+- Stagioni (`HOL_SEASON`, `season_day()`), Golgota (Venerdì Santo, `hol_easter == -2`), sepolcro (Pasqua e Pasquetta),
+  palle di neve (Natale), mascotte del pong (`sprite_cross()`): tutto solo nella build normale.
 - Feste e compleanni (`specials.ino`): `special_poll()`, chiamata da `change_animation()` una volta al secondo, imposta
   `special_pending` e fa uscire l'animazione; `loop()` chiama `special_show()` e poi riparte l'animazione.
   Ogni 5 min ai secondi 15–25; conto alla rovescia il 31/12 alle 23:59:50. Periodi in `holiday_today()`
@@ -164,7 +166,10 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- Flash v2.5: 88 % con `DEBUG_BUILD 0` (~3,5 KB liberi); con `DEBUG_BUILD 1` 77 % (~7 KB liberi), perché la build di debug
+- Flash v2.5: **99 % con `DEBUG_BUILD 0` (solo ~110 B liberi)**: ogni aggiunta va compensata. Già fatto: coordinate a 8 bit
+  in fb_set/fb_dot/put_bmp, sfondi statici come sprite, `sprite_cross()` comune a game e pong. Costi misurati (togliendo
+  la funzione): sp_tomb ~500 B, sp_winter ~440, sp_snowball ~390, sp_autumn ~360, sp_golgotha ~340, sp_summer ~240,
+  sp_spring ~230. Con `DEBUG_BUILD 1` 78 % (~6,7 KB liberi), perché la build di debug
   **non ha le animazioni delle feste e dei compleanni** (`special_poll()`/`special_show()` dietro `#if !DEBUG_BUILD`, l'LTO
   toglie il resto). A ogni modifica compilare anche con `DEBUG_BUILD 1`: se supera il 100 %, nascondere altro nella build
   di debug (`#if !DEBUG_BUILD`). La build normale ha sempre tutto.

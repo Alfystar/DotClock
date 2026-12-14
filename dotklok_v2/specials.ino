@@ -21,6 +21,7 @@
 #define HOL_HALLOWEEN 5   // 25 October - 1 November (the 31st)
 #define HOL_BIRTHDAY  6   // the whole day
 #define SP_COUNTDOWN  7   // 31 December, 23:59:50
+#define HOL_SEASON    8   // the day of an equinox or solstice (wins, like the birthdays)
 
 // special_pending and hol_bday are declared in dotklok_v2.ino (used by loop())
 
@@ -28,10 +29,15 @@
 
 const int8_t BOB8[8] PROGMEM = { 0, 1, 1, 1, 0, -1, -1, -1 };
 
+// 8 directions, length 8, and the same turned by 22.5 degrees
+const int8_t DIR8[2][8][2] PROGMEM = {
+  { {8,0}, {6,6}, {0,8}, {-6,6}, {-8,0}, {-6,-6}, {0,-8}, {6,-6} },
+  { {7,3}, {3,7}, {-3,7}, {-7,3}, {-7,-3}, {-3,-7}, {3,-7}, {7,-3} } };
+
 
 void fb_clear() { memset(display, 0, sizeof(display)); }
 
-void fb_set(int x, int y, byte v)
+void fb_set(int8_t x, int8_t y, byte v)
 {
   if (x >= 0 && x <= X_MAX && y >= 0 && y <= Y_MAX)  display[x][y] = v;
 }
@@ -50,7 +56,7 @@ void fb_flush()
 // (Santa's sleigh over the moon)
 boolean fb_xor = false;
 
-void fb_dot(int x, int y)
+void fb_dot(int8_t x, int8_t y)
 {
   if (x >= 0 && x <= X_MAX && y >= 0 && y <= Y_MAX)  display[x][y] = fb_xor ? !display[x][y] : 1;
 }
@@ -59,14 +65,14 @@ void fb_dot(int x, int y)
 // the display[][] frame buffer (through fb_dot)
 #define TO_FB 2
 
-void put_dot(int x, int y, byte to)
+void put_dot(int8_t x, int8_t y, byte to)
 {
   if (to == TO_FB)  fb_dot(x, y);
   else              plot(x, y, to);
 }
 
 // a sprite from sprites.h: width, height, one word per column (bit 0 = top)
-void put_bmp(int x, int y, const uint16_t *b, byte to)
+void put_bmp(int8_t x, int8_t y, const uint16_t *b, byte to)
 {
   byte w = pgm_read_word_near(b), h = pgm_read_word_near(b + 1);
   for (byte c = 0; c < w; c++) {
@@ -76,7 +82,7 @@ void put_bmp(int x, int y, const uint16_t *b, byte to)
   }
 }
 
-void fb_bmp(int x, int y, const uint16_t *b) { put_bmp(x, y, b, TO_FB); }
+void fb_bmp(int8_t x, int8_t y, const uint16_t *b) { put_bmp(x, y, b, TO_FB); }
 
 // a+(b-a)*i/n rounded, for lines
 int lerp_round(int a, int b, int i, int n)
@@ -184,14 +190,58 @@ uint16_t orthodox_easter_day_number(uint16_t y)
 
 // Easter animations: from two weeks before Easter (one week before Palm
 // Sunday) to Easter Monday, for either Easter; when both fall together
-// it is simply the same period.
+// it is simply the same period. hol_easter = days from Easter Sunday
+// (-2 Good Friday, 0 Easter, 1 Easter Monday).
+int8_t hol_easter = -14;
+
 boolean easter_period(const DateTime& t, boolean &big)
 {
   int today = day_number(t.year(), t.month(), t.day());
   int dc = today - (int)easter_day_number(t.year());
   int dorth = today - (int)orthodox_easter_day_number(t.year());
   big = (dc == 0 || dorth == 0);
+  hol_easter = (dc < -14 || dc > 1 || dorth == -2 || dorth == 0 || dorth == 1) ? dorth : dc;
   return (dc >= -14 && dc <= 1) || (dorth >= -14 && dorth <= 1);
+}
+
+// day of March, June, September, December (k = 0..3) when the season changes,
+// 2000-2099, local time in Italy. Integer fit of Meeus' equinoxes and
+// solstices: right every year but one (a summer solstice, by one day).
+// (62/256 = 0.242 days a year, minus a day every leap year)
+const uint16_t SEASON_C[4] PROGMEM = { 5210, 5402, 5836, 5536 };
+
+byte season_day(uint16_t y, byte k)
+{
+  byte yy = y % 100;
+  return ((yy * 62 + pgm_read_word_near(&SEASON_C[k])) >> 8) - (yy >> 2);
+}
+
+// 1..4 (spring, summer, autumn, winter) on the day the season changes, else 0
+byte season_change(const DateTime& t)
+{
+  byte m = t.month();
+  return (m % 3 == 0 && t.day() == season_day(t.year(), m / 3 - 1)) ? m / 3 : 0;
+}
+
+// the season of the day: 0 spring, 1 summer, 2 autumn, 3 winter
+byte season_of(const DateTime& t)
+{
+  byte m = t.month();
+  if (m < 3)  return 3;
+  byte k = m / 3 - 1;
+  if (m % 3 == 0 && t.day() < season_day(t.year(), k))  k = (k + 3) % 4;
+  return k;
+}
+
+// today's birthdays (anniversaries...): picks one of them at random into
+// hol_bday, returns how many there are
+byte pick_birthday(const DateTime& t)
+{
+  byte n = 0;
+  for (byte i = 0; i < N_BIRTHDAYS; i++)
+    if (pgm_read_byte_near(&birthdays[i].day) == t.day() && pgm_read_byte_near(&birthdays[i].month) == t.month())
+      if (!random(++n))  hol_bday = i;
+  return n;
 }
 
 // which holiday is today; big = the day itself (more frequent animations).
@@ -207,12 +257,9 @@ byte holiday_today(const DateTime& t, boolean &big)
 
   byte hol = HOL_NONE;
   big = false;
-  for (byte i = 0; i < N_BIRTHDAYS; i++)
-    if (pgm_read_byte_near(&birthdays[i].day) == d && pgm_read_byte_near(&birthdays[i].month) == m) {
-      hol_bday = i;  hol = HOL_BIRTHDAY;  big = true;
-      break;
-    }
-  if (hol) ;
+  // the birthdays and the change of season win over the holidays
+  if (pick_birthday(t))     { hol = HOL_BIRTHDAY;  big = true; }
+  else if (season_change(t))  hol = HOL_SEASON;
   else if (m == 12 && d <= 30)                     { hol = HOL_XMAS;      big = (d == 25); }
   else if ((m == 12 && d == 31) || (m == 1 && d == 1)) hol = HOL_NEWYEAR;
   else if (m == 1 && d <= 6)                       { hol = HOL_BEFANA;    big = (d == 6); }
@@ -255,7 +302,7 @@ boolean special_poll()
 
 // Santa's sleigh: a reindeer, the reins, Santa waving (inverted when fb_xor is on)
 
-void put_sleigh(int x, int y, byte fr, byte to)   // fr = 0/1: legs and arm
+void put_sleigh(int8_t x, int8_t y, byte fr, byte to)   // fr = 0/1: legs and arm
 {
   put_bmp(x, y + 2, fr ? SPR_DEER1 : SPR_DEER0, to);
   for (byte k = 0; k < 5; k++)  put_dot(x + 6 + k, y + 5 + (k >= 2), to);   // the reins
@@ -316,6 +363,185 @@ boolean sp_santa(boolean moon)
   return false;
 }
 
+/*** v2.5: change of season, Golgotha, the tomb, the snowball fight ***/
+
+void fb_ground() { for (byte x = 0; x <= X_MAX; x++)  fb_set(x, Y_MAX, 1); }
+
+// a disc (or only its rim) of radius r, set to v
+void fb_disc(int8_t cx, int8_t cy, int8_t r, byte v, boolean fill)
+{
+  for (int8_t x = cx - r; x <= cx + r; x++)
+    for (int8_t y = cy - r; y <= cy + r; y++) {
+      int d = (x - cx) * (x - cx) + (y - cy) * (y - cy);
+      if (d <= r * r + r && (fill || d >= (r - 1) * (r - 1) + (r - 1)))  fb_set(x, y, v);
+    }
+}
+
+// a snowman's arm, from x towards side (+1 right, -1 left), raised or down
+void fb_arm(int8_t x, int8_t side, boolean up)
+{
+  fb_set(x, up ? 9 : 11, 1);
+  fb_set(x + side, up ? 8 : 11, 1);
+}
+
+// a snowman of two balls, x0 = left of the base
+void fb_snowman2(int8_t x0)
+{
+  fb_bmp(x0 + 1, 5, SPR_HEAD2);
+  fb_bmp(x0, 9, SPR_BASE2);
+}
+
+boolean sp_spring()          // three tulips grow, a butterfly flutters
+{
+  for (byte s = 0; s < 36; s++) {
+    fb_clear();  fb_ground();
+    for (byte k = 0; k < 3; k++) {
+      int8_t t = s - k * 5;
+      if (t > 0) {
+        byte h = min(8, t);
+        fb_bmp(k * 8, 15 - h, t > 10 ? SPR_FLOWER1 : SPR_FLOWER0);   // the rest is under the ground
+      }
+    }
+    fb_bmp(s * 29 / 35 - 5, 3 + (int8_t)pgm_read_byte_near(&BOB8[s & 7]), (s & 1) ? SPR_BFLY1 : SPR_BFLY0);
+    if (sp_frame(150))  return true;
+  }
+  return false;
+}
+
+boolean sp_summer()          // the sun with turning rays, the sea, a sailboat
+{
+  for (byte s = 0; s < 30; s++) {
+    fb_clear();
+    fb_disc(7, 6, 3, 1, true);
+    fb_rays(7, 6, 44, s & 1);
+    for (byte x = 0; x <= X_MAX; x++) {
+      byte w = (x + s) % 6;
+      fb_set(x, 14 + (w < 3), 1);
+      if (w == 0)  fb_set(x, 13, 1);
+    }
+    fb_bmp(16 - s / 6, 8 + (int8_t)pgm_read_byte_near(&BOB8[s & 7]), SPR_BOAT);
+    if (sp_frame(150))  return true;
+  }
+  return false;
+}
+
+boolean sp_autumn()          // a tree loses its leaves
+{
+  int8_t lx[6], ly[6];
+  for (byte k = 0; k < 6; k++) { lx[k] = random(X_MAX + 1);  ly[k] = random(-16, 0); }
+  for (byte s = 0; s < 40; s++) {
+    fb_clear();  fb_ground();
+    fb_bmp(0, 0, SPR_TREE_A);
+    for (byte k = 0; k < 6; k++) {
+      if (s & 1)  ly[k]++;
+      lx[k] += random(-1, 2);
+      if (ly[k] > 13) { lx[k] = random(2, 10);  ly[k] = 4; }
+      fb_bmp(lx[k] + 8, ly[k], ((s / 3 + k) & 1) ? SPR_LEAF1 : SPR_LEAF0);
+    }
+    if (sp_frame(150))  return true;
+  }
+  return false;
+}
+
+boolean sp_winter()          // snow, the sun in the middle, two snowmen are built
+{
+  int8_t fx[SNOWFLAKES], fy[SNOWFLAKES];
+  for (byte k = 0; k < SNOWFLAKES; k++) { fx[k] = random(X_MAX + 1);  fy[k] = random(Y_MAX + 1); }
+  for (byte s = 0; s < 48; s++) {
+    fb_clear();  fb_ground();
+    fb_disc(11, 4, 2, 1, true);
+    fb_rays(11, 4, 32, (s >> 1) & 1);
+    for (byte n = 0; n < 2; n++) {
+      int8_t x0 = n ? 16 : 1, t = s - 4 - n * 12;
+      if (t < 0)  continue;
+      if (t < 6) { byte r = 1 + t / 2;  fb_disc(x0 + 3, 14 - r, r, 1, false); }   // the base is rolled
+      else       fb_bmp(x0, 9, SPR_BASE2);
+      if (t >= 8)  fb_bmp(x0 + 1, 5 + max(0, 10 - t), SPR_HEAD2);                  // the head on top
+    }
+    if (s >= 34) {                                                                  // they wave
+      boolean up = (s & 3) < 2;
+      for (byte n = 0; n < 2; n++) {
+        int8_t x0 = n ? 16 : 1;
+        fb_arm(x0 - 1, -1, up);  fb_arm(x0 + 7, 1, up);
+      }
+    }
+    fb_snow(fx, fy, s);
+    if (sp_frame(180))  return true;
+  }
+  return false;
+}
+
+// the animation of the season k (0 spring .. 3 winter), then the welcome
+boolean sp_season(byte k)
+{
+  boolean stop;
+  const char *w;
+  switch (k) {
+    case 0:  stop = sp_spring();  w = PSTR(STR_SPRING);  break;
+    case 1:  stop = sp_summer();  w = PSTR(STR_SUMMER);  break;
+    case 2:  stop = sp_autumn();  w = PSTR(STR_AUTUMN);  break;
+    default: stop = sp_winter();  w = PSTR(STR_WINTER);  break;
+  }
+  if (stop)  return true;
+  char s[24];
+  strcpy_P(s, w);
+  return sp_scroll(s);
+}
+
+boolean sp_golgotha()        // Good Friday: three crosses, the sun goes down
+{
+  for (byte s = 0; s < 36; s++) {
+    fb_clear();
+    byte i = 16 - s * 7 / 16;                       // turning right, 6 degrees a step
+    fb_disc(12 + 11 * sin60(i + 15) / 64, 15 - 13 * sin60(i) / 64, 2, 1, true);
+    for (byte x = 0; x <= X_MAX; x++)               // the hill hides it
+      for (byte y = pgm_read_byte_near(&HILL[x]); y <= Y_MAX; y++)  fb_set(x, y, 0);
+    fb_bmp(0, 0, SPR_CROSSES);
+    if (sp_frame(200))  return true;
+  }
+  return false;
+}
+
+boolean sp_tomb()            // Easter: the stone rolls away, the risen Jesus walks in and waves
+{
+  for (byte s = 0; s < 60; s++) {
+    fb_clear();  fb_ground();
+    fb_bmp(0, 0, SPR_TOMB);                         // the rock tomb, its dark doorway
+    int8_t sx = s < 6 ? 8 : 8 + min(11, (s - 6) * 3 / 5);    // the stone rolls away, a mark on it turns
+    fb_disc(sx, 11, 3, 0, true);  fb_disc(sx, 11, 3, 1, false);
+    fb_set(sx + (int8_t)pgm_read_byte_near(&DIR8[0][sx & 7][0]) * 12 / 64,
+           11 + (int8_t)pgm_read_byte_near(&DIR8[0][sx & 7][1]) * 12 / 64, 1);
+    int8_t t = s - 22;
+    if (t >= 0) {                                   // he walks in from the left, then waves
+      int8_t x = min(9, t - 5);
+      const uint16_t *spr = x < 9 ? ((t & 1) ? SPR_WALK1 : SPR_WALK0) : (((t >> 1) & 1) ? SPR_RISEN1 : SPR_RISEN0);
+      for (int8_t xx = x; xx < x + 5; xx++)  for (byte yy = 10; yy < 15; yy++)  fb_set(xx, yy, 0);
+      fb_bmp(x, 10, spr);
+    }
+    if (sp_frame(200))  return true;
+  }
+  return false;
+}
+
+boolean sp_snowball()        // Christmas: two snowmen throw snowballs at each other
+{
+  for (byte t = 0; t < 3; t++) {
+    int8_t a = (t & 1) ? 16 : 1, b = (t & 1) ? 1 : 16;
+    for (byte s = 0; s < 14; s++) {
+      fb_clear();  fb_ground();
+      for (byte n = 0; n < 2; n++) {
+        int8_t x0 = n ? 16 : 1;
+        fb_snowman2(x0);
+        fb_arm(n ? x0 - 1 : x0 + 7, n ? -1 : 1, x0 == a && s < 3);   // the thrower raises its arm
+      }
+      if (s < 10)  fb_set(a + 3 + (b - a) * s / 9, 7 - pgm_read_byte_near(&ARC10[s]), 1);
+      else         fb_burst(b + 3, 6, (s - 9) * 7);   // hit: a puff of snow
+      if (sp_frame(120))  return true;
+    }
+  }
+  return false;
+}
+
 boolean sp_tree(const DateTime& t)
 {
   for (byte i = 0; i < 40; i++) {
@@ -354,22 +580,20 @@ boolean sp_nativity()
   return false;
 }
 
-// 8 directions, length 8, and the same turned by 22.5 degrees
-const int8_t DIR8[2][8][2] PROGMEM = {
-  { {8,0}, {6,6}, {0,8}, {-6,6}, {-8,0}, {-6,-6}, {0,-8}, {6,-6} },
-  { {7,3}, {3,7}, {-3,7}, {-7,3}, {-7,-3}, {-3,-7}, {3,-7}, {7,-3} } };
 
 // a ring of 8 dots at radius r/8 pixels, plus an inner ring
+// 8 dots at radius r/8 pixels, in the directions of DIR8[set]
+void fb_rays(int8_t cx, int8_t cy, int r, byte set)
+{
+  for (byte k = 0; k < 8; k++)
+    fb_set(cx + (int8_t)pgm_read_byte_near(&DIR8[set][k][0]) * r / 64,
+           cy + (int8_t)pgm_read_byte_near(&DIR8[set][k][1]) * r / 64, 1);
+}
+
 void fb_burst(int cx, int cy, int r)
 {
-  for (byte k = 0; k < 8; k++) {
-    int dx = (int8_t)pgm_read_byte_near(&DIR8[0][k][0]), dy = (int8_t)pgm_read_byte_near(&DIR8[0][k][1]);
-    fb_set(cx + dx * r / 64, cy + dy * r / 64, 1);
-    if (r > 16) {
-      dx = (int8_t)pgm_read_byte_near(&DIR8[1][k][0]);  dy = (int8_t)pgm_read_byte_near(&DIR8[1][k][1]);
-      fb_set(cx + dx * (r - 16) / 64, cy + dy * (r - 16) / 64, 1);
-    }
-  }
+  fb_rays(cx, cy, r, 0);
+  if (r > 16)  fb_rays(cx, cy, r - 16, 1);
 }
 
 boolean sp_scroll(const char *s)
@@ -615,32 +839,50 @@ void special_show(byte what)
       sp_new_year(RTC.now());
       break;
     case HOL_XMAS:
-      switch (random(5)) {
+      switch (random(6)) {
         case 0:  sp_santa(false); break;   // in the starry sky
         case 1:  sp_santa(true);  break;   // in front of the moon
         case 2:  sp_tree(t);      break;
         case 3:  sp_snowman();    break;
+        case 4:  sp_snowball();   break;
         default: sp_nativity();   break;
       }
       break;
     case HOL_NEWYEAR:   sp_new_year(t);  break;
     case HOL_BEFANA:    sp_befana();     break;
-    case HOL_EASTER:    if (random(2)) sp_bunny(); else sp_egg(t);       break;
+    case HOL_EASTER:
+      if (hol_easter == -2)      sp_golgotha();            // Good Friday
+      else if (hol_easter >= 0)  sp_tomb();                // Easter Sunday and Monday
+      else if (random(2))        sp_bunny();
+      else                       sp_egg(t);
+      break;
     case HOL_HALLOWEEN: if (random(2)) sp_pumpkin(); else sp_ghost();   break;
-    case HOL_BIRTHDAY:  sp_birthday(t);  break;
+    case HOL_SEASON:
+    case HOL_BIRTHDAY: {
+      // a birthday and a change of season on the same day: one of the two at
+      // random; more birthdays: one of them at random
+      byte nb = pick_birthday(t), sk = season_change(t);
+      if (sk && (!nb || random(2)))  sp_season(sk - 1);
+      else                           sp_birthday(t);
+      break;
+    }
   }
   ht1632_clear();
   fb_clear();
 }
 
-// game_time during a holiday: a themed sprite crosses the screen from the
-// right and eats the time. Returns true if the animation must return.
-boolean game_cross(byte hol)
+// a themed sprite crosses the screen and erases what it passes over:
+// - game_time during a holiday: from the right, in the middle, it eats the time
+// - pong_time when a player scores (pong = true): the mascot comes in from the
+//   scorer's side and hops along the bottom, over the score (on normal days it
+//   depends on the season)
+// Returns true if the animation must return.
+boolean sprite_cross(byte hol, boolean pong, boolean from_right)
 {
-  const uint16_t *f0 = SPR_G_ROCKET0, *f1 = SPR_G_ROCKET0;
+  const uint16_t *f0, *f1;
   boolean rocket = false, sleigh = false;
   switch (hol) {
-    case HOL_XMAS:      sleigh = true;  break;   // Santa's sleigh from the special animation
+    case HOL_XMAS:      sleigh = true;  f0 = f1 = SPR_SANTA;  break;   // Santa's sleigh
     case HOL_BEFANA:    f0 = SPR_G_BEFANA0;  f1 = SPR_G_BEFANA1;  break;
     case HOL_EASTER:    f0 = SPR_G_BUNNY0;   f1 = SPR_G_BUNNY1;   break;
     case HOL_HALLOWEEN:
@@ -648,26 +890,48 @@ boolean game_cross(byte hol)
       else           { f0 = SPR_G_BAT0;    f1 = SPR_G_BAT1; }
       break;
     case HOL_BIRTHDAY:  f0 = SPR_G_CAKE0;    f1 = SPR_G_CAKE1;    break;
-    default:            f0 = f1 = SPR_G_ROCKET0;  rocket = true;  break;   // new year
+    case HOL_NEWYEAR:   f0 = f1 = SPR_G_ROCKET0;  rocket = true;  break;
+#if !DEBUG_BUILD
+    default:                                    // pong on a normal day: the season
+      switch (season_of(time_now)) {
+        case 0:  f0 = SPR_FLOWER0;   f1 = SPR_FLOWER1;   break;
+        case 1:  f0 = SPR_UMBRELLA0; f1 = SPR_UMBRELLA1; break;
+        case 2:  f0 = SPR_MUSHROOM0; f1 = SPR_MUSHROOM1; break;
+        default: f0 = f1 = SPR_P_SNOWMAN;  break;
+      }
+#else
+    default:            f0 = f1 = SPR_G_ROCKET0;  rocket = true;  break;
+#endif
   }
   int w = sleigh ? 23 : pgm_read_word_near(f0), h = sleigh ? 10 : pgm_read_word_near(f0 + 1);
-  int y0 = (Y_MAX + 1 - h) / 2, py = y0;
+  int y0 = pong ? Y_MAX + 1 - h : (Y_MAX + 1 - h) / 2;
+  int px = 0, py = 0, step = pong ? 2 : 1;
   byte pfr = 0;
-  for (int x = X_MAX + 1; x > -w - 6; x--) {
-    if (sleigh)  put_sleigh(x + 1, py, pfr, 0);         // erase the previous frame
-    else         put_bmp(x + 1, py, pfr ? f1 : f0, 0);
-    for (int c = x + w; c <= x + w + 6; c++)            // and what is left behind
-      for (byte y = 0; y <= Y_MAX; y++)  plot(c, y, 0);
-    pfr = (x & 2) ? 1 : 0;
-    py = y0 + ((!rocket && pfr) ? 1 : 0);
+  for (int i = 0; i <= X_MAX + 8 + w; i += step) {
+    if (i) {                                            // erase the previous frame
+      if (sleigh)  put_sleigh(px, py, pfr, 0);
+      else         put_bmp(px, py, pfr ? f1 : f0, 0);
+    }
+    int x = from_right ? X_MAX + 1 - i : i - w;
+    for (int c = 0; c <= 6; c++)                        // and what is left behind
+      for (byte y = 0; y <= Y_MAX; y++)  plot(from_right ? x + w + c : x - 1 - c, y, 0);
+    if (pong) {
+      puttime_3x5(4, 0, 13, 0, time_now.hour(), time_now.minute());
+      draw_net();
+    }
+    pfr = ((pong ? i : x) >> 1) & 1;                    // legs / wings, and a hop
+    py = y0 + ((!rocket && pfr) ? (pong ? -1 : 1) : 0);
+    px = x;
     if (sleigh)  put_sleigh(x, py, pfr, 1);
     else         put_bmp(x, py, pfr ? f1 : f0, 1);
     if (rocket)
       for (byte k = 1; k < 5; k++)  if (random(10) < 6)  plot(x + w + k, y0 + 2 + random(-1, 2), 1);
-    if (anim_wait(70))  return true;
+    if (anim_wait(pong ? 120 : 70))  return true;
   }
   return false;
 }
+
+boolean game_cross(byte hol) { return sprite_cross(hol, false, true); }
 
 // v2.5: the seconds, as a line len pixels long from x0 that goes around:
 // the first 30 s it grows left to right on row ytop, the last 30 s it goes

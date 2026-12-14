@@ -343,6 +343,16 @@ void pong_time()
 
         // check for scores (time changes): the ball went out on either side
         if(ball_x_pos<0 || ball_x_pos>X_MAX) {
+#if !DEBUG_BUILD
+          // v2.5: a mascot comes in from the side of who scored (the ball went out on the other side)
+          boolean big;
+          if( sprite_cross(holiday_today(time_now, big), true, ball_x_pos<0) )  return;
+          draw_net();
+          for(int i=0; i<paddle_height; i++) {
+            plot(0, paddle_L+i, 1);
+            plot(X_MAX, paddle_R+i, 1);
+          }
+#endif
           ball_x_pos=X_MAX/2;
           ball_y_pos=random(0,Y_MAX+1);
           ball_x_dir=random(0,2);
@@ -524,7 +534,8 @@ void game_time(){
         //enemy=random(0,4);
         enemy=random(0,6);
         //enemy=2;
-        if( holiday_today(time_now, big) )  enemy=6; // v2.5: holiday sprite
+        byte hol = holiday_today(time_now, big);
+        if( hol && hol != HOL_SEASON )  enemy=6; // v2.5: holiday sprite
         
         switch(enemy){
           

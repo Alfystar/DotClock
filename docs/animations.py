@@ -776,6 +776,264 @@ def nameday():
     birthday(nameday=True)
 
 
+# ------------------------------------------- seasons, Easter days, more --
+# Integer logic, the same as specials.ino (sin60, fb_disc, fb_rays, tables).
+DIR8 = [[(8, 0), (6, 6), (0, 8), (-6, 6), (-8, 0), (-6, -6), (0, -8), (6, -6)],
+        [(7, 3), (3, 7), (-3, 7), (-7, 3), (-7, -3), (-3, -7), (3, -7), (7, -3)]]
+SIN64 = [0, 7, 13, 20, 26, 32, 38, 43, 48, 52, 55, 58, 61, 63, 64, 64]
+HILL = [int(15 - 5 * math.exp(-((x - 12) / 6.5) ** 2)) for x in range(W)]           # Golgotha
+TOMB_ARC = [int(15 - 11 * math.sqrt(max(0, 1 - ((x - 8) / 7) ** 2))) for x in range(15)]
+ARC10 = [int(round(6 * math.sin(math.pi * s / 9))) for s in range(10)]              # a snowball's flight
+BUTTERFLY = [['##.##', '#####', '.#.#.', '##.##'], ['.#.#.', '#####', '.#.#.', '.#.#.']]
+BOAT = ['..#....', '.###...', '#####..', '..#....', '#######', '.#####.']
+LEAF_S = [['.##', '##.'], ['##.', '.##']]
+HEAD2 = ['.###.', '#...#', '#...#', '.###.']                                         # two-ball snowman
+BASE2 = ['..###..', '.#...#.', '#.....#', '#.....#', '.#...#.', '..###..']
+RISEN = [['..#..', '#####', '..#..', '.###.', '.#.#.'],          # arms open
+         ['#.#.#', '.###.', '..#..', '.###.', '.#.#.']]          # arms raised
+RISEN_WALK = [['..#..', '.###.', '#.#.#', '..#..', '.#.#.'], ['..#..', '.###.', '#.#.#', '..#..', '..#..']]
+UMBRELLA = [['....#....', '..#####..', '.#######.', '#########', '#.#.#.#.#', '....#....', '....#....', '....#....', '...###...'],
+            ['....#....', '..#####..', '.#######.', '#########', '.#.#.#.#.', '....#....', '....#....', '....#....', '...###...']]
+MUSHROOM = [['..#####..', '.##.#.##.', '####.####', '#.#####.#', '#########', '...#.#...', '...#.#...', '...###...'],
+            ['..#####..', '.#.##.##.', '###.#####', '##.###.##', '#########', '...#.#...', '...#.#...', '...###...']]
+P_SNOWMAN = ['.' + r + '.' for r in HEAD2] + BASE2
+
+
+def rows_of(f, x0, w, h=H):
+    return [''.join('#' if f.px[x][y] else '.' for x in range(x0, x0 + w)) for y in range(h)]
+
+
+def _tree():                          # autumn: trunk, two branches, the crown
+    f = Frame()
+    for y in range(9, 15):
+        f.p(4, y); f.p(5, y)
+    f.line(5, 10, 8, 7); f.line(4, 11, 1, 8)
+    for x in range(10):
+        for y in range(1, 8):
+            if 9 * (x - 5) ** 2 + 25 * (y - 4) ** 2 <= 225 and (x * 7 + y * 3) % 4:
+                f.p(x, y)
+    return rows_of(f, 0, 10, 15)
+
+
+def _crosses():                       # Golgotha: the hill's edge and three crosses
+    f = Frame()
+    for x in range(W):
+        f.p(x, HILL[x]); f.p(x, 15)
+    for x, y, h, arm in ((12, 1, 10, 2), (5, 6, 7, 1), (19, 6, 7, 1)):
+        for yy in range(y, y + h):
+            f.p(x, yy)
+        for xx in range(x - arm, x + arm + 1):
+            f.p(xx, y + 2)
+    return rows_of(f, 0, W)
+
+
+def _tomb():                          # the rock tomb with its dark doorway
+    f = Frame()
+    for x in range(1, 15):
+        f.p(x, TOMB_ARC[x])
+    f.p(1, 14); f.p(15, 14)
+    for y in range(9, 15):
+        f.p(4 if y > 10 else 5, y); f.p(12 if y > 10 else 11, y)
+    for x in range(6, 11):
+        f.p(x, 8)
+    return rows_of(f, 0, 16, 15)
+
+
+TREE_A, CROSSES, TOMB = _tree(), _crosses(), _tomb()
+
+
+def sin60(i):
+    i %= 60
+    q, r = i // 15, i % 15
+    v = SIN64[15 - r if q & 1 else r]
+    return -v if q >= 2 else v
+
+
+def cdiv(a, b):                       # C integer division (truncates toward zero)
+    return int(a / b)
+
+
+def fb_disc(f, cx, cy, r, v=1, fill=True):
+    for x in range(W):
+        for y in range(H):
+            d = (x - cx) ** 2 + (y - cy) ** 2
+            if d <= r * r + r and (fill or d >= (r - 1) * (r - 1) + (r - 1)):
+                f.px[x][y] = v
+
+
+def fb_rays(f, cx, cy, r, k):         # 8 dots at radius r/8, DIR8 set k
+    for (dx, dy) in DIR8[k]:
+        f.p(cx + cdiv(dx * r, 64), cy + cdiv(dy * r, 64))
+
+
+def ground(f):
+    for x in range(W):
+        f.p(x, 15)
+
+
+def season_spring():
+    fr = []
+    for s in range(36):
+        f = Frame(); ground(f)
+        for k in range(3):                                   # three tulips grow, one after the other
+            t = s - k * 5
+            if t > 0:
+                h = min(8, t)
+                f.sprite(k * 8, 15 - h, FLOWER[1 if t > 10 else 0][:h])
+        f.sprite(cdiv(s * 29, 35) - 5, 3 + BOB8[s % 8], BUTTERFLY[s % 2])
+        fr.append(f)
+    fr += scroll_frames("BENVENUTA PRIMAVERA!")
+    save("season_spring", fr)
+
+
+def season_summer():
+    fr = []
+    for s in range(30):
+        f = Frame()
+        fb_disc(f, 7, 6, 3)                                  # the sun, its rays turn
+        fb_rays(f, 7, 6, 44, s % 2)
+        for x in range(W):                                   # the sea
+            f.p(x, 14 + (1 if (x + s) % 6 < 3 else 0))
+            if (x + s) % 6 == 0:
+                f.p(x, 13)
+        f.sprite(16 - s // 6, 8 + BOB8[s % 8] // 1, BOAT)
+        fr.append(f)
+    fr += scroll_frames("BENVENUTA ESTATE!")
+    save("season_summer", fr)
+
+
+def season_autumn():
+    fr = []
+    lv = [[rnd.randrange(W), rnd.randrange(-16, 0)] for _ in range(6)]
+    for s in range(40):
+        f = Frame(); ground(f)
+        f.sprite(0, 0, TREE_A)
+        for k, l in enumerate(lv):                           # the leaves fall, swaying
+            if s & 1: l[1] += 1
+            l[0] += rnd.choice([-1, 0, 1])
+            if l[1] > 13: l[0], l[1] = rnd.randrange(2, 10), 4
+            f.sprite(l[0] + 8, l[1], LEAF_S[(s // 3 + k) % 2])
+        fr.append(f)
+    fr += scroll_frames("BENVENUTO AUTUNNO!")
+    save("season_autumn", fr)
+
+
+def season_winter():
+    fr = []
+    flakes = new_flakes()
+    for s in range(48):
+        f = Frame(); ground(f)
+        fb_disc(f, 11, 4, 2)                                 # the sun in the middle
+        fb_rays(f, 11, 4, 32, (s >> 1) & 1)
+        for n, x0 in enumerate((1, 16)):                     # two snowmen, built one after the other
+            t = s - 4 - n * 12
+            if t >= 0:
+                if t < 6:                                    # the base is rolled: it grows
+                    r = 1 + t // 2
+                    fb_disc(f, x0 + 3, 14 - r, r, 1, False)
+                else:
+                    f.sprite(x0, 9, BASE2)
+                if t >= 8:                                   # the head is put on top
+                    f.sprite(x0 + 1, 5 + max(0, 10 - t), HEAD2)
+        if s >= 34:                                          # both done: they wave
+            up = (s & 3) < 2
+            for x0 in (1, 16):
+                f.p(x0 - 1, 9 if up else 11); f.p(x0 - 2, 8 if up else 11)
+                f.p(x0 + 7, 9 if up else 11); f.p(x0 + 8, 8 if up else 11)
+        snow(f, flakes, s)
+        fr.append(f)
+    fr += scroll_frames("BENVENUTO INVERNO!")
+    save("season_winter", fr, 180)
+
+
+def easter_golgotha():
+    fr = []
+    for s in range(36):
+        f = Frame()
+        i = 16 - s * 7 // 16                                 # the sun goes down turning right (6 degrees a step)
+        fb_disc(f, 12 + cdiv(11 * sin60(i + 15), 64), 15 - cdiv(13 * sin60(i), 64), 2)
+        for x in range(W):                                   # the hill hides it
+            for y in range(HILL[x], H):
+                f.px[x][y] = 0
+        f.sprite(0, 0, CROSSES)
+        fr.append(f)
+    save("easter_golgotha", fr, 200)
+
+
+def easter_tomb():
+    fr = []
+    for s in range(60):
+        f = Frame(); ground(f)
+        f.sprite(0, 0, TOMB)                                 # the rock tomb, its dark doorway
+        sx = 8 + min(11, max(0, s - 6) * 3 // 5)             # the stone rolls away to the right
+        fb_disc(f, sx, 11, 3, 0); fb_disc(f, sx, 11, 3, 1, False)
+        dx, dy = DIR8[0][sx & 7]
+        f.p(sx + cdiv(dx * 12, 64), 11 + cdiv(dy * 12, 64))
+        t = s - 22                                           # the risen Jesus walks in from the left, then waves
+        if t >= 0:
+            x = min(9, t - 5)
+            spr = RISEN_WALK[t & 1] if x < 9 else RISEN[(t >> 1) & 1]
+            for xx in range(x, x + 5):
+                for yy in range(10, 15):
+                    f.p(xx, yy, 0)
+            f.sprite(x, 10, spr)
+        fr.append(f)
+    save("easter_tomb", fr, 200)
+
+
+def xmas_snowball():
+    fr = []
+    L, R = 1, 16
+    for t in range(3):
+        a, b = (R, L) if t & 1 else (L, R)
+        for s in range(14):
+            f = Frame(); ground(f)
+            for x0 in (L, R):
+                f.sprite(x0 + 1, 5, HEAD2); f.sprite(x0, 9, BASE2)
+                up = x0 == a and s < 3                         # the thrower raises its arm
+                side = 1 if x0 == L else -1
+                ax = x0 + 7 if side > 0 else x0 - 1
+                f.p(ax, 9 if up else 11); f.p(ax + side, 8 if up else 11)
+            if s < 10:                                         # the ball flies in an arc
+                f.p(a + 3 + cdiv((b - a) * s, 9), 7 - ARC10[s])
+            else:                                              # hit! a puff of snow on the head
+                r = (s - 9) * 7
+                fb_rays(f, b + 3, 6, r, 0)
+                if r > 16: fb_rays(f, b + 3, 6, r - 16, 1)
+            fr.append(f)
+    save("xmas_snowball", fr, 120)
+
+
+def pong_mascot(name, frames, from_right):
+    """a player scored: the mascot comes in from that player's side and hops across the field"""
+    fr = []
+    w, h = len(frames[0][0]), len(frames[0])
+    for i in range(0, W + w + 2, 2):
+        f = Frame()
+        two(f, f.d35, 4, 0, 14, 4); two(f, f.d35, 13, 0, 6, 4)
+        for y in range(6, 16, 2):
+            f.p(11, y)
+        fr_ = (i >> 1) & 1
+        x = W - i if from_right else i - w
+        f.sprite(x, 16 - h - fr_, frames[fr_ % len(frames)])
+        fr.append(f)
+    save("pong_" + name, fr, 120)
+
+
+def pong_mascots():
+    g = GAME_SPRITES
+    pong_mascot("tulip", FLOWER, True)
+    pong_mascot("umbrella", UMBRELLA, False)
+    pong_mascot("mushroom", MUSHROOM, True)
+    pong_mascot("snowman", [P_SNOWMAN], False)
+    pong_mascot("ghost", g["ghost"], True)
+    pong_mascot("bunny", g["bunny"], True)
+
+
+def c_bytes(name, vals):
+    return "const uint8_t %s[] PROGMEM = { %s };" % (name, ", ".join(str(v) for v in vals))
+
+
 def c_sprite(name, rows):
     """one sprite as uint16_t words: width, height, then one word per column (bit 0 = top row)"""
     w, h = len(rows[0]), len(rows)
@@ -794,7 +1052,12 @@ def write_header(path):
                ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M), ("SPR_RING0", RING[0]), ("SPR_RING1", RING[1]), ("SPR_FLOWER0", FLOWER[0]), ("SPR_FLOWER1", FLOWER[1]), ("SPR_BALLOONS0", BALLOONS[0]), ("SPR_BALLOONS1", BALLOONS[1]),
                ("SPR_BUNNY0", BUNNY[0]), ("SPR_BUNNY1", BUNNY[1]), ("SPR_EGG", EGG),
                ("SPR_PUMPKIN", PUMPKIN), ("SPR_GHOST_BIG0", GHOST_BIG[0]), ("SPR_GHOST_BIG1", GHOST_BIG[1]),
-               ("SPR_JOSEPH", JOSEPH), ("SPR_MARY", MARY), ("SPR_MANGER", MANGER)]
+               ("SPR_JOSEPH", JOSEPH), ("SPR_MARY", MARY), ("SPR_MANGER", MANGER),
+               ("SPR_BFLY0", BUTTERFLY[0]), ("SPR_BFLY1", BUTTERFLY[1]), ("SPR_BOAT", BOAT), ("SPR_LEAF0", LEAF_S[0]), ("SPR_LEAF1", LEAF_S[1]),
+               ("SPR_HEAD2", HEAD2), ("SPR_BASE2", BASE2), ("SPR_RISEN0", RISEN[0]), ("SPR_RISEN1", RISEN[1]),
+               ("SPR_WALK0", RISEN_WALK[0]), ("SPR_WALK1", RISEN_WALK[1]), ("SPR_UMBRELLA0", UMBRELLA[0]), ("SPR_UMBRELLA1", UMBRELLA[1]),
+               ("SPR_MUSHROOM0", MUSHROOM[0]), ("SPR_MUSHROOM1", MUSHROOM[1]), ("SPR_P_SNOWMAN", P_SNOWMAN),
+               ("SPR_TREE_A", TREE_A), ("SPR_CROSSES", CROSSES), ("SPR_TOMB", TOMB)]
     for name, frames in g.items():
         if name == "sleigh":            # drawn by put_sleigh() from SANTA, DEER and SANTA_ARM
             continue
@@ -805,7 +1068,8 @@ def write_header(path):
     lines += [c_sprite(n, r) for n, r in sprites]
     lines += ["", c_points("TREE_LIGHTS", TREE_LIGHTS), c_points("PUMPKIN_FACE", PUMPKIN_FACE),
               c_points("SKY_STARS", SKY_STARS), c_points("SANTA_ARM", SANTA_ARM[0] + SANTA_ARM[1]),
-              c_points("SNOWMAN_ARM", SNOWMAN_ARM[0] + SNOWMAN_ARM[1])]
+              c_points("SNOWMAN_ARM", SNOWMAN_ARM[0] + SNOWMAN_ARM[1]),
+              c_bytes("HILL", HILL), c_bytes("ARC10", ARC10)]
     open(path, "w").write("\n".join(lines) + "\n")
     print("header written to", path)
 
@@ -816,6 +1080,7 @@ if __name__ == "__main__":
         sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
     for fn in (big_time, basic_date_time, game_time, game_tetris, game_pacman, game_themes, pong_time, analog_dot_time, settings_menu,
-               santa_stars, santa_moon, tree, snowman, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary, first_kiss, nameday):
+               santa_stars, santa_moon, tree, snowman, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary, first_kiss, nameday,
+               season_spring, season_summer, season_autumn, season_winter, easter_golgotha, easter_tomb, xmas_snowball, pong_mascots):
         fn()
     print("GIFs written to", OUT)
