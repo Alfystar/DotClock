@@ -1,6 +1,6 @@
-"""DRAFTS, not in the firmware yet: seasons, Easter (Golgotha, tomb), snowball fight, pong mascots.
+"""Previews of the seasons, Easter (Golgotha, tomb), snowball fight and pong mascots.
   cd docs && python3 drafts/drafts.py img/anim
-When one is approved it moves into animations.py and the firmware."""
+(to be merged into animations.py when they go into the firmware)"""
 import math
 import os
 import sys
@@ -44,7 +44,7 @@ def spring():
         f.sprite(bx, by, BUTTERFLY[s % 2])
         fr.append(f)
     fr += A.scroll_frames("BENVENUTA PRIMAVERA!")
-    A.save("draft_spring", fr)
+    A.save("season_spring", fr)
 
 
 def summer():
@@ -68,7 +68,7 @@ def summer():
         f.sprite(15, 9, ['..#....', '.###...', '#####..', '..#....', '..#....'])   # sailboat
         fr.append(f)
     fr += A.scroll_frames("BENVENUTA ESTATE!")
-    A.save("draft_summer", fr)
+    A.save("season_summer", fr)
 
 
 def autumn():
@@ -91,7 +91,7 @@ def autumn():
             f.sprite(l[0] + 8, l[1], LEAF[(s // 3 + l[2]) % 2][:3])
         fr.append(f)
     fr += A.scroll_frames("BENVENUTO AUTUNNO!")
-    A.save("draft_autumn", fr)
+    A.save("season_autumn", fr)
 
 
 def winter():
@@ -108,7 +108,7 @@ def winter():
         A.snow(f, flakes, s)
         fr.append(f)
     fr += A.scroll_frames("BENVENUTO INVERNO!")
-    A.save("draft_winter", fr)
+    A.save("season_winter", fr)
 
 
 def hill(f):
@@ -141,12 +141,16 @@ def golgotha():
         cross(f, 12, 1, 10, 2)                                 # the middle cross is the tallest
         cross(f, 5, 6, 7, 1); cross(f, 19, 6, 7, 1)
         fr.append(f)
-    A.save("draft_golgotha", fr, 200)
+    A.save("easter_golgotha", fr, 200)
+
+
+RISEN = [['..#..', '#####', '..#..', '.###.', '.#.#.'],      # arms open
+         ['#.#.#', '.###.', '..#..', '.###.', '.#.#.']]      # arms raised
 
 
 def tomb():
     fr = []
-    for s in range(40):
+    for s in range(48):
         f = Frame()
         for x in range(W):
             f.p(x, 15)
@@ -170,13 +174,13 @@ def tomb():
                     f.px[x][y] = 1 if d >= 5 else 0
         a = (sx - 8) / 3.5                                     # a mark on the stone: it turns
         f.p(sx + 1.6 * math.cos(a), 11.5 + 1.6 * math.sin(a))
-        if s >= 26:                                            # open: light from inside
-            for k in range(5):
-                an = math.pi * (0.15 + 0.175 * k)
-                r = 2 + (s + k) % 4
-                f.p(8 + r * math.cos(an) * 0.8, 13 - r * math.sin(an))
+        if s >= 26:                                            # open: the risen Jesus comes out
+            t = s - 26
+            rows = RISEN[t // 2 % 2] if t >= 8 else RISEN[0]
+            y = 10 + max(0, 4 - t // 2)                        # rises from the dark doorway
+            f.sprite(6, y, rows[:15 - y])
         fr.append(f)
-    A.save("draft_tomb", fr, 200)
+    A.save("easter_tomb", fr, 200)
 
 
 def disc(f, cx, cy, r, fill=False):
@@ -253,7 +257,7 @@ def build_snowmen():
         A.snow(f, flakes, s)
         fr.append(f)
     fr += A.scroll_frames("BENVENUTO INVERNO!")
-    A.save("draft_winter", fr, 180)
+    A.save("season_winter", fr, 180)
 
 
 def snowball_fight():
@@ -278,7 +282,7 @@ def snowball_fight():
             else:                                              # hit! a puff of snow on the head
                 A.burst(f, b + 3, 6, (s - 9) * 0.9)
             fr.append(f)
-    A.save("draft_snowball", fr, 120)
+    A.save("xmas_snowball", fr, 120)
 
 
 def pong_mascot(name, frames, side):
@@ -294,7 +298,7 @@ def pong_mascot(name, frames, side):
         y = 16 - h - ((i // 2) % 2)                            # it hops along the bottom
         f.sprite(x, y, frames[(i // 2) % len(frames)])
         fr.append(f)
-    A.save("draft_pong_" + name, fr, 120)
+    A.save("pong_" + name, fr, 120)
 
 
 if __name__ == "__main__":
