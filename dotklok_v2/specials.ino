@@ -572,30 +572,27 @@ boolean sp_birthday(const DateTime& t)
     if (sp_frame(130))  return true;
   }
   // the wishes (lang.h): AUGURI <NAME> <N> ANNI! / BUON ANNIVERSARIO <NAME> <N> ANNI! /
-  // BUON ONOMASTICO <NAME>! / <N> ANNI DAL PRIMO BACIO!
+  // BUON ONOMASTICO <NAME>! / <NAME> <N> ANNI DAL PRIMO BACIO!
   uint16_t born = pgm_read_word_near(&birthdays[hol_bday].year);
   byte years = (born && born < t.year() && !nameday) ? t.year() - born : 0;
   char s[48];
   byte n = 0;
-  if (kiss) {
-    if (!years)  strcpy_P(s, PSTR(STR_KISS));
+  s[0] = '\0';                               // the first kiss has no prefix: <NAME> <N> ANNI DAL PRIMO BACIO!
+  if (!kiss)  strcpy_P(s, wedding ? PSTR(STR_WEDDING) : nameday ? PSTR(STR_NAMEDAY) : PSTR(STR_BIRTHDAY));
+  n = strlen(s);
+  for (byte i = 0; i < sizeof(birthdays[0].name) - 1; i++, n++) {
+    s[n] = pgm_read_byte_near(&birthdays[hol_bday].name[i]);
+    if (!s[n]) break;
   }
-  else {
-    strcpy_P(s, wedding ? PSTR(STR_WEDDING) : nameday ? PSTR(STR_NAMEDAY) : PSTR(STR_BIRTHDAY));
-    n = strlen(s);
-    for (byte i = 0; i < sizeof(birthdays[0].name) - 1; i++, n++) {
-      s[n] = pgm_read_byte_near(&birthdays[hol_bday].name[i]);
-      if (!s[n]) break;
-    }
-    if (s[n - 1] == ' ')  n--;                // empty name
-    if (years)  s[n++] = ' ';
-  }
+  if (n && s[n - 1] == ' ')  n--;             // empty name
+  if (n && (years || kiss))  s[n++] = ' ';
   if (years) {                                // <N> ANNI / 1 ANNO
     n += put_num(s + n, years);
     strcpy_P(s + n, years == 1 ? PSTR(STR_YEAR) : PSTR(STR_YEARS));
     if (kiss)  strcat_P(s, PSTR(STR_KISS_SINCE));
   }
-  else if (!kiss)  s[n] = '\0';
+  else if (kiss)  strcpy_P(s + n, PSTR(STR_KISS));
+  else            s[n] = '\0';
   strcat_P(s, PSTR("!"));
   if (sp_scroll(s))  return true;
   // and the cake

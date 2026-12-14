@@ -756,7 +756,7 @@ def birthday(wedding=False, kiss=False, nameday=False):
         f.sprite(6, -2, GIFT[:3])
         side_bursts(f, k, c)
         fr.append(f)
-    fr += scroll_frames("BUON ANNIVERSARIO ROSSI 6 ANNI!" if wedding else "16 ANNI DAL PRIMO BACIO!" if kiss
+    fr += scroll_frames("BUON ANNIVERSARIO ROSSI 6 ANNI!" if wedding else "ROSSI 16 ANNI DAL PRIMO BACIO!" if kiss
                         else "BUON ONOMASTICO MARIO!" if nameday
                         else "AUGURI MARIO 36 ANNI!")
     for _ in range(26):                                   # then the cake

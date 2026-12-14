@@ -131,12 +131,12 @@ The texts below use the same rules. In all of them, fixed text is in `code` and 
 ![first_kiss](img/anim/first_kiss.gif)
 
 - The same again, but a tulip comes out of the gift as a bud and opens.
-- The wishes (there is no name):
-  - it: **`<N>`** `ANNI DAL PRIMO BACIO!`
-  - en: **`<N>`** `YEARS SINCE OUR FIRST KISS!`
+- The wishes (**`<NAME>`** can be empty, e.g. a couple: `EMA & NICO`):
+  - it: **`<NAME>`** **`<N>`** `ANNI DAL PRIMO BACIO!`
+  - en: **`<NAME>`** **`<N>`** `YEARS SINCE OUR FIRST KISS!`
 - With year 0:
-  - it: `PRIMO BACIO!`
-  - en: `OUR FIRST KISS!`
+  - it: **`<NAME>`** `PRIMO BACIO!`
+  - en: **`<NAME>`** `OUR FIRST KISS!`
 
 ### Name day
 
@@ -160,7 +160,7 @@ const Birthday birthdays[] PROGMEM = {
   { 10,  1, 1990, BIRTHDAY, "MARIO" },
   { 20,  5, 1990, BIRTHDAY, "MARIA" },
   { 10,  6, 2020, WEDDING,  "ROSSI" },
-  {  1,  3, 2010, KISS,     "" },
+  {  1,  3, 2010, KISS,     "ROSSI" },
   { 19,  3,    0, NAMEDAY,  "MARIO" },
 };
 ```
@@ -178,7 +178,7 @@ chooses the language.
 | New Year | BUON 2027! | HAPPY 2027! |
 | birthday | AUGURI MARIO 36 ANNI! | HAPPY BIRTHDAY MARIO 36 YEARS! |
 | wedding anniversary | BUON ANNIVERSARIO ROSSI 6 ANNI! | HAPPY ANNIVERSARY ROSSI 6 YEARS! |
-| first kiss | 16 ANNI DAL PRIMO BACIO! | 16 YEARS SINCE OUR FIRST KISS! |
+| first kiss | ROSSI 16 ANNI DAL PRIMO BACIO! | ROSSI 16 YEARS SINCE OUR FIRST KISS! |
 | name day | BUON ONOMASTICO MARIO! | HAPPY NAME DAY MARIO! |
 | one year | 1 ANNO | 1 YEAR |
 

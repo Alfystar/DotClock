@@ -31,7 +31,7 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
 - **Birthdays**: table `birthdays[]` in `dotklok_v2.ino` (day, month, year, name). On the day, every 5 minutes: a gift
   whose lid is lifted, a beating heart with firecrackers on the sides, "AUGURI <NAME> <AGE> ANNI!" ("HAPPY BIRTHDAY <NAME> <AGE> YEARS!"), a cake.
 - **Wedding anniversaries** in the same table (`WEDDING`): a ring comes out of the gift, "BUON ANNIVERSARIO <N> ANNI!" ("HAPPY ANNIVERSARY ...").
-  **First kiss** (`KISS`): a tulip opens, "<N> ANNI DAL PRIMO BACIO!" ("<N> YEARS SINCE OUR FIRST KISS!"). **Name days** (`NAMEDAY`): two balloons,
+  **First kiss** (`KISS`): a tulip opens, "<NAME> <N> ANNI DAL PRIMO BACIO!" ("<NAME> <N> YEARS SINCE OUR FIRST KISS!"). **Name days** (`NAMEDAY`): two balloons,
   "BUON ONOMASTICO <NAME>!" ("HAPPY NAME DAY <NAME>!").
 - The dates and the language are in `my_data.h` (not in git); without it the anonymous `my_data_example.h` is used
   (`__has_include`).

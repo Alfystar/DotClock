@@ -6,7 +6,7 @@
  * the wishes scroll by and a cake appears:
  *   BIRTHDAY:  a beating heart,   "AUGURI <NAME> <N> ANNI!"
  *   WEDDING:   a sparkling ring,  "BUON ANNIVERSARIO <NAME> <N> ANNI!" (name can be "")
- *   KISS:      a flower,          "<N> ANNI DAL PRIMO BACIO!"          (name not used)
+ *   KISS:      a tulip,           "<NAME> <N> ANNI DAL PRIMO BACIO!"   (name can be "")
  *   NAMEDAY:   two balloons,      "BUON ONOMASTICO <NAME>!"           (year not used)
  * { day, month, year, kind, "NAME" }
  * Name in capitals (A-Z, space, & - ' . also work), at most 11 characters.
@@ -19,6 +19,6 @@ const Birthday birthdays[] PROGMEM = {
   { 10,  1, 1990, BIRTHDAY, "MARIO" },
   { 20,  5, 1990, BIRTHDAY, "MARIA" },
   { 10,  6, 2020, WEDDING,  "ROSSI" },
-  {  1,  3, 2010, KISS,     "" },
+  {  1,  3, 2010, KISS,     "ROSSI" },
   { 19,  3,    0, NAMEDAY,  "MARIO" },
 };
