@@ -40,7 +40,8 @@ F57 = {  # myfont, 5 columns, bit 6 = top row
     'Y': [96, 16, 15, 16, 96], 'Z': [67, 69, 73, 81, 97],
     '0': [62, 69, 73, 81, 62], '1': [0, 16, 32, 127, 0], '2': [71, 73, 73, 73, 49], '3': [66, 73, 89, 105, 70],
     '4': [8, 24, 40, 127, 8], '5': [113, 73, 73, 73, 70], '6': [62, 73, 73, 73, 6], '7': [64, 71, 72, 80, 96],
-    '8': [54, 73, 73, 73, 54], '9': [48, 73, 73, 73, 62], '!': [0, 125, 0, 0, 0], '/': [2, 4, 8, 16, 32],
+    '8': [54, 73, 73, 73, 54], '9': [48, 73, 73, 73, 62], '!': [0, 125, 0, 0, 0], '/': [2, 4, 8, 16, 32], '&': [0x36, 0x49, 0x55, 0x22, 0x05],
+    '-': [8, 8, 8, 8, 8], '.': [0, 1, 0, 0, 0], "'": [0, 0, 96, 0, 0],
     ' ': [0, 0, 0, 0, 0]}
 BAR5 = [0, 14, 0]            # basic_date_time separator: a 3-pixel bar
 SLASH7 = [3, 28, 96]         # 4x7-height slash
@@ -212,6 +213,67 @@ def game_frames(sprite_frames, y0, bob=True, trail=None, secs=False):
             target = Frame(); time_4x7(target, 4, 14, 6); edge_seconds(target, 5 + s)
         fr.append(target)
     return fr
+
+
+TETRIS = [[0x00, 0x00, 0xFF, 0xFF, 0x00, 0x00, 0x00, 0x00], [0x03] * 8, [0x00, 0x00, 0x3C, 0x3C, 0x3C, 0x3C, 0x00, 0x00],
+          [0x00, 0x3F, 0x3F, 0x03, 0x03, 0x00, 0x00, 0x00], [0x00, 0x00, 0x00, 0x30, 0x30, 0x3F, 0x3F, 0x00],
+          [0x00, 0x00, 0x03, 0x03, 0x03, 0x03, 0x0F, 0x0F], [0x03, 0x03, 0x0F, 0x0F, 0x0C, 0x0C, 0x00, 0x00],
+          [0x00, 0x00, 0x3C, 0x3C, 0x0F, 0x0F, 0x00, 0x00]]        # fonts.h tetris_8x8: 8 columns, bit 7 = top row
+PACMAN = [[0b00000000000, 0b00100000100, 0b01100000110, 0b01100000110, 0b11010001111, 0b11111011111, 0b11111111111,
+           0b11111111111, 0b01111111110, 0b01111111110, 0b00111111100, 0b00001110000],
+          [0b00010001000, 0b00111011100, 0b01111011110, 0b01111111110, 0b11011111111, 0b11111111111, 0b11111111111,
+           0b11111111111, 0b01111111110, 0b01111111110, 0b00111111100, 0b00001110000],
+          [0b00001110000, 0b00111111100, 0b01111111110, 0b01111111110, 0b11011111111, 0b11111111111, 0b11111111111,
+           0b11111111111, 0b01111111110, 0b01111111110, 0b00111111100, 0b00001110000]]  # fonts.h: 12 columns, 11 rows
+
+
+def eat_frames(steps):
+    """the time, eaten by a sprite: steps = list of lists of (x, y) dots, one per frame;
+    each sprite draws its dots and erases them when it moves on (as put_ and del_ do)"""
+    base = Frame(); time_4x7(base, 4, 14, 5); edge_seconds(base, 59)
+    fr = []
+    for dots in steps:
+        f = Frame(); f.px = [col[:] for col in base.px]
+        for (x, y) in dots:
+            f.p(x, y)
+            if 0 <= x < W and 0 <= y < H:
+                base.px[x][y] = 0
+        fr.append(f)
+    return fr + fade_in()
+
+
+def fade_in():
+    """the new time comes back dot by dot, then the seconds start again"""
+    target = Frame(); time_4x7(target, 4, 14, 6)
+    dots = [(x, y) for x in range(W) for y in range(H)]
+    rnd.shuffle(dots)
+    shown = Frame(); fr = []
+    for k in range(0, len(dots), 24):
+        for (x, y) in dots[k:k + 24]:
+            shown.px[x][y] = target.px[x][y]
+        f = Frame(); f.px = [col[:] for col in shown.px]; fr.append(f)
+    for s in range(6):
+        f = Frame(); time_4x7(f, 4, 14, 6); edge_seconds(f, 5 + s); fr.append(f)
+    return fr
+
+
+def game_tetris():
+    steps = []
+    for _ in range(4):                                     # some pieces fall, one after the other
+        x, shape = rnd.randrange(-2, W - 6), TETRIS[rnd.randrange(8)]
+        for y in range(-8, 16, 2):
+            steps.append([(x + c, y + r) for c in range(8) for r in range(8) if shape[c] & (128 >> r)])
+    save("game_tetris", eat_frames(steps))
+
+
+def game_pacman():
+    steps = []
+    for i in range(18):                                    # open, half, closed, half: one dot to the left every 2
+        x = W - 2 * i
+        for k, fr_ in enumerate((0, 1, 2, 1)):
+            xx = x - (k >= 2)
+            steps.append([(xx + c, 2 + r) for c in range(12) for r in range(11) if PACMAN[fr_][c] & (1024 >> r)])
+    save("game_pacman", eat_frames(steps[::2]))
 
 
 def invader_rows(spr):
@@ -429,21 +491,35 @@ TREE_LIGHTS = [(5, 4), (4, 6), (6, 6), (3, 8), (5, 8), (7, 8), (2, 10), (4, 10),
                (7, 12), (9, 12), (1, 12)]
 
 
-SNOWMAN = ['.......#####....', '.......#####....', '.....#########..', '......#.#.#.#...', '......#..#..#...',
-           '......#.....#...', '#......#####....', '.#...#...#...#..', '#.#.#.........#.', '...#.....#.....#',
-           '...#...........#', '...#.....#.....#', '...#...........#', '....#.........#.', '.....#.......#..',
-           '......#######...']
-SNOWMAN_ARM = [[(16, 8), (17, 7), (18, 6), (19, 5), (19, 7), (20, 5)],      # the right arm waves
-               [(16, 8), (17, 7), (17, 6), (17, 5), (18, 4), (16, 4)]]
+SNOWMAN = [  # the whole screen: centered snowman, left arm, snow on the ground
+    '.........#####..........',
+    '.........#####..........',
+    '.......#########........',
+    '..#.....#.#.#.#.........',
+    '.##.....#..#..#.........',
+    '...#....#.###.#.........',
+    '....#....#####..........',
+    '.....#.#...#...#........',
+    '......#.........#.......',
+    '.....#.....#.....#......',
+    '.....#...........#......',
+    '.....#.....#.....#......',
+    '.....#...........#......',
+    '.#....#.........#.....#.',
+    '###....#.......#.....###',
+    '########################',
+]
+SNOWMAN_ARM = [[(17, 7), (18, 6), (19, 5), (20, 4), (21, 4), (20, 3)],      # the right arm waves
+               [(17, 7), (18, 6), (18, 5), (18, 4), (19, 3), (17, 3)]]
 
 
 def snowman():
     fr = []
     flakes = new_flakes()
     for s in range(40):
-        f = Frame(); f.sprite(2, 0, SNOWMAN)                     # centered
+        f = Frame(); f.sprite(0, 0, SNOWMAN)
         for (a, b) in SNOWMAN_ARM[(s // 2) % 2]:
-            f.p(2 + a, b)
+            f.p(a, b)
         snow(f, flakes, s)
         fr.append(f)
     save("xmas_snowman", fr, 200)
@@ -737,7 +813,7 @@ if __name__ == "__main__":
         write_header(sys.argv[2])
         sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
-    for fn in (big_time, basic_date_time, game_time, game_themes, pong_time, analog_dot_time, settings_menu,
+    for fn in (big_time, basic_date_time, game_time, game_tetris, game_pacman, game_themes, pong_time, analog_dot_time, settings_menu,
                santa_stars, santa_moon, tree, snowman, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary, first_kiss, nameday):
         fn()
     print("GIFs written to", OUT)

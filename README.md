@@ -63,7 +63,7 @@ committed. See [docs/ANIMATIONS.md](docs/ANIMATIONS.md#your-own-dates).
 
 All the texts shown on the display are in `dotklok_v2/lang.h`, one block per language. To add a language, add a
 `LANG_xx` number there, copy the English block, translate it and set `LANGUAGE LANG_xx` in your `my_data.h`
-(the 5x7 font has only capitals A-Z, digits, space, `!` and `/`).
+(the 5x7 font has capitals A-Z, digits, space and the punctuation `! " # $ % & ' ( ) * + , - . / : ; < = > ?`).
 
 ### Debug build
 

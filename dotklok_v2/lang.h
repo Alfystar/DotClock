@@ -3,7 +3,7 @@
  * my_data.h (or my_data_example.h); without it the clock speaks Italian.
  * To add a language: add a LANG_xx number, copy the LANG_EN block, translate
  * it and set LANGUAGE to LANG_xx in my_data.h.
- * Only capitals A-Z, digits, space, '!' and '/' exist in the 5x7 font.
+ * The 5x7 font has capitals A-Z, digits, space and ! " # $ % & ' ( ) * + , - . / : ; < = > ?
  * Fixed lengths: weekdays 3 letters each (Sunday first), the settings labels
  * 3 letters, ON/OFF at most 3 letters (pad with spaces to the same length).
  */

@@ -970,8 +970,8 @@ byte glyph_5x7(char c, byte col)
   byte i;
   if (c >= 'A' && c <= 'Z')      i = c - 'A' + 1;
   else if (c >= '0' && c <= '9') i = c - '0' + 27;
-  else if (c == '/')             i = 61;
-  else if (c == '!')             i = 47;
+  else if (c >= '!' && c <= '/') i = c - '!' + 47;  // ! " # $ % & ' ( ) * + , - . /
+  else if (c >= ':' && c <= '?') i = c - ':' + 65;  // : ; < = > ?
   else                           i = 0;   // space
   return pgm_read_byte_near(&myfont[i][col]);
 }

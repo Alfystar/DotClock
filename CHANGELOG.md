@@ -38,7 +38,8 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
 - **Languages**: every text on the display is in `lang.h`, Italian (`LANG_IT`, default) and English (`LANG_EN`);
   `#define LANGUAGE` in `my_data.h` chooses. "1 ANNO" / "1 YEAR" in the singular.
 - The debug build (`DEBUG_BUILD 1`) leaves out the holiday and birthday animations to make room for the debug code.
-- Christmas: a **snowman** waving under the snow, in the middle of the screen.
+- Christmas: a **snowman** waving under the snow, in the middle of the screen, with snow on the ground.
+- The 5x7 font: `&` was drawn as a 4; the punctuation `! " # $ % & ' ( ) * + , - . / : ; < = > ?` can now be used in names.
 - **game_time**: the seconds run around the edge of the screen, as in basic_date_time.
 - The calendar (big_time, game_time, pong_time) shows the year in place of the weekday after 2 s (4 s in all).
 - The reset diagnostics (B3+B4 screen, serial log, heartbeat, stack canary) are built only with `DEBUG_BUILD 1`.

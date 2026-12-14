@@ -35,6 +35,15 @@ B1 next page, B2 previous, B3 / B4 change the value, B1 + B2 together save and e
 
 ### game_time sprites
 
+On normal days, one of these (or nothing) eats the time when the minute changes:
+
+| space invader | tetris | pac-man |
+|---|---|---|
+| ![](img/anim/game_time.gif) | ![](img/anim/game_tetris.gif) | ![](img/anim/game_pacman.gif) |
+| The invader walks in and eats the time. | Tetris pieces fall and erase it. | Pac-man eats it from right to left. |
+
+During the holidays the holiday sprite crosses instead:
+
 | ghost | bat | sleigh | befana | bunny | cake | rocket |
 |---|---|---|---|---|---|---|
 | ![](img/anim/game_ghost.gif) | ![](img/anim/game_bat.gif) | ![](img/anim/game_sleigh.gif) | ![](img/anim/game_befana.gif) | ![](img/anim/game_bunny.gif) | ![](img/anim/game_cake.gif) | ![](img/anim/game_rocket.gif) |

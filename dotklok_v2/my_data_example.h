@@ -9,7 +9,7 @@
  *   KISS:      a flower,          "<N> ANNI DAL PRIMO BACIO!"          (name not used)
  *   NAMEDAY:   two balloons,      "BUON ONOMASTICO <NAME>!"           (year not used)
  * { day, month, year, kind, "NAME" }
- * Name in capitals (A-Z, space), at most 11 characters.
+ * Name in capitals (A-Z, space, & - ' . also work), at most 11 characters.
  * Year = birth, wedding or first kiss year; 0 = unknown, the years are not shown.
  */
 // the language of the texts on the display: LANG_IT or LANG_EN (see lang.h)
