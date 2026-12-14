@@ -11,6 +11,15 @@ void ampm_dot(){
   plot(23, 15, twelve_hour && pm);
 }
 
+// v2.5: the four big_time digit slots of a time: glyph (0-9, 10 = none) and x.
+// In 12 h mode a one-digit hour is drawn alone, centered at x=3.
+void big_slots(byte h, byte m, byte *c, byte *x){
+  if(twelve_hour){ h %= 12; if(!h) h = 12; }
+  c[0]=h/10; c[1]=h%10; c[2]=m/10; c[3]=m%10;
+  x[0]=0;    x[1]=6;    x[2]=13;   x[3]=19;
+  if(twelve_hour && h<10){ c[0]=10; x[1]=3; }
+}
+
 void big_time(){
 
   int shift_del=66; // delay for digit update shifting
@@ -45,126 +54,30 @@ void big_time(){
         //power_up=false;
       }
       
-      // animated time update 
+      // animated time update: the digits that changed, and those on their
+      // right, scroll down (v2.5: one loop instead of four copies)
       if( ( time_now.minute() != time_prev.minute() ) && !power_up ){
-        
-        int hour_now=time_now.hour();
-        int hour_prev=time_prev.hour();
-        if(twelve_hour){
-          if(hour_now>12)       hour_now-=12;
-          else if(hour_now==0)  hour_now=12;
-          if(hour_prev>12)       hour_prev-=12;
-          else if(hour_prev==0)  hour_prev=12;
-        }
 
-        // all characters need to scroll
-        if(hour_now/10 != hour_prev/10){ 
-          for(int y=0; y<=Y_MAX+1; y++){
-            // new characters coming in
-            if(twelve_hour && hour_now==1){ // going from 12 to 1
-              putchar_5x12(3,  y-Y_MAX+1, hour_now%10);
-            }
-            else{ // two digits coming in
-              putchar_5x12(0,  y-Y_MAX+1, hour_now/10);
-              putchar_5x12(6,  y-Y_MAX+1, hour_now%10);
-            }
-            putchar_5x12(13, y-Y_MAX+1, time_now.minute()/10);
-            putchar_5x12(19, y-Y_MAX+1, time_now.minute()%10);
-            // old characters going out
-            if(twelve_hour && hour_now==10){ // going from 9 to 10
-              putchar_5x12(3,  y+2, hour_prev%10);
-            }
-            else{ // two digits going out
-              putchar_5x12(0,  y+2, hour_prev/10);
-              putchar_5x12(6,  y+2, hour_prev%10);
-            }
-            putchar_5x12(13, y+2, time_prev.minute()/10);
-            putchar_5x12(19, y+2, time_prev.minute()%10);
-            // spaces above characters
-            for(int x=0; x<=X_MAX; x++){ // space above characters
-              plot(x,y-Y_MAX-0,0);
-              plot(x,y-Y_MAX-1,0);
-              plot(x,y,0);
-              plot(x,y+1,0);
-            }
-            ampm_dot(); // fix the am/pm dot
-            if( anim_wait(shift_del) )  return; // v2: non-blocking
-          }
-        }
-        
-        // hours ones and minutes need to scroll
-        else if(hour_now%10 != hour_prev%10){ 
-          for(int y=0; y<=Y_MAX+1; y++){
-            // new characters coming in
-            if(twelve_hour && hour_now<10){ // single digit hour
-              putchar_5x12(3,  y-Y_MAX+1, hour_now%10);
-            }
-            else{ // hour ones digit
-              putchar_5x12(6,  y-Y_MAX+1, hour_now%10);
-            }
-            putchar_5x12(13, y-Y_MAX+1, time_now.minute()/10);
-            putchar_5x12(19, y-Y_MAX+1, time_now.minute()%10);
-            // old characters going out
-            if(twelve_hour && hour_now<10){
-              putchar_5x12(3,  y+2, hour_prev%10);
-            }
-            else{
-              putchar_5x12(6,  y+2, hour_prev%10);
-            }
-            putchar_5x12(13, y+2, time_prev.minute()/10);
-            putchar_5x12(19, y+2, time_prev.minute()%10);
-            // spaces above characters
-            int x=6; // for one digit of hour
-            if(twelve_hour && hour_now<10) x=3; // for single hour digit
-            for(x; x<=X_MAX; x++){ // space above characters
-              plot(x,y-Y_MAX-0,0);
-              plot(x,y-Y_MAX-1,0);
-              plot(x,y,0);
-              plot(x,y+1,0);
-            }
-            ampm_dot(); // fix the am/pm dot
-            if( anim_wait(shift_del) )  return; // v2: non-blocking
-          }
-        }
+        byte cn[4], xn[4], cp[4], xp[4];
+        big_slots(time_now.hour(),  time_now.minute(),  cn, xn);
+        big_slots(time_prev.hour(), time_prev.minute(), cp, xp);
+        byte k=0;
+        while( k<3 && cn[k]==cp[k] && xn[k]==xp[k] )  k++;   // first slot that changed
+        byte x0 = min(xn[k], xp[k]);
 
-        // both minute characters need to scroll
-        else if(time_now.minute()/10 != time_prev.minute()/10){ 
-          for(int y=0; y<=Y_MAX+1; y++){
-            // new characters coming in
-            putchar_5x12(13, y-Y_MAX+1, time_now.minute()/10);
-            putchar_5x12(19, y-Y_MAX+1, time_now.minute()%10);
-            // old characters going out
-            putchar_5x12(13, y+2, time_prev.minute()/10);
-            putchar_5x12(19, y+2, time_prev.minute()%10);
-            // spaces above characters
-            for(int x=13; x<=X_MAX; x++){ // space above characters
-              plot(x,y-Y_MAX-0,0);
-              plot(x,y-Y_MAX-1,0);
-              plot(x,y,0);
-              plot(x,y+1,0);
-            }
-            ampm_dot(); // fix the am/pm dot
-            if( anim_wait(shift_del) )  return; // v2: non-blocking
+        for(int y=0; y<=Y_MAX+1; y++){
+          for(byte i=k; i<4; i++){
+            if(cn[i]!=10)  putchar_5x12(xn[i], y-Y_MAX+1, cn[i]);   // new characters coming in
+            if(cp[i]!=10)  putchar_5x12(xp[i], y+2,       cp[i]);   // old characters going out
           }
-        }
-      
-        // only minute ones needs update 
-        else{
-          for(int y=0; y<=Y_MAX+1; y++){
-            // new character coming in
-            putchar_5x12(19, y-Y_MAX+1, time_now.minute()%10);
-            // old character going out 
-            putchar_5x12(19, y+2, time_prev.minute()%10); 
-            // space above characters
-            for(int x=19; x<=X_MAX; x++){ 
-              plot(x,y-Y_MAX-0,0);
-              plot(x,y-Y_MAX-1,0);
-              plot(x,y,0);
-              plot(x,y+1,0);
-            }
-            ampm_dot(); // fix the am/pm dot
-            if( anim_wait(shift_del) )  return; // v2: non-blocking
+          for(byte x=x0; x<=X_MAX; x++){ // spaces above the characters
+            plot(x,y-Y_MAX-0,0);
+            plot(x,y-Y_MAX-1,0);
+            plot(x,y,0);
+            plot(x,y+1,0);
           }
+          ampm_dot(); // fix the am/pm dot
+          if( anim_wait(shift_del) )  return; // v2: non-blocking
         }
       }
 
@@ -192,43 +105,22 @@ void big_time(){
     
     while( PAUSE && b5.isPressed( )); // pause mode for photos
     
-    // set hours
-    if(b1.isPressed()){
-      if(b3.uniquePress()){
-        if(time_now.hour()==0)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), 23, time_now.minute(), 0 ) );
-        else                    RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour()-1, time_now.minute(), 0 ) );
+    // set the hours (B1 held) or the minutes (B2 held) with B3 (-) and B4 (+);
+    // the seconds go to 0
+    if( b1.isPressed() || b2.isPressed() ){
+      int8_t d = b3.uniquePress() ? -1 : ( b4.uniquePress() ? 1 : 0 );
+      if(d){
+        int8_t h = time_now.hour(), m = time_now.minute();
+        if( b1.isPressed() )  h = (h + d + 24) % 24;
+        else                  m = (m + d + 60) % 60;
+        RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), h, m, 0) );
         time_now=RTC.now();
         puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
         time_prev = time_now;
       }
-      if(b4.uniquePress()){
-        if(time_now.hour()==23)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), 0, time_now.minute(), 0 ) );
-        else                     RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour()+1, time_now.minute(), 0 ) );
-        time_now=RTC.now();
-        puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-      if(twelve_hour)  ampm_dot();
+      ampm_dot();
     }
 
-    // set minutes
-    if(b2.isPressed()){
-      if(b3.uniquePress()){
-        if(time_now.minute()==0)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 59, 0 ) ); // v2: seconds to 0
-        else                      RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()-1, 0 ) ); // v2: seconds to 0
-        time_now=RTC.now();
-        puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-      if(b4.uniquePress()){
-        if(time_now.minute()==59)  RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), 0, 0 ) ); // v2: seconds to 0
-        else                       RTC.adjust( DateTime(time_now.year(), time_now.month(), time_now.day(), time_now.hour(), time_now.minute()+1, 0 ) ); // v2: seconds to 0
-        time_now=RTC.now();
-        puttime_5x12(0,2,13,2,time_now.hour(),time_now.minute());
-        time_prev = time_now;
-      }
-    }
-    
     // v2: 12/24 h is now set in the settings menu (B1+B2 held 1 s)
     
   }
@@ -289,6 +181,20 @@ void basic_date_time(){
 void draw_net()
 {
   for(byte y=6; y<=Y_MAX; y+=2)  plot(11, y, 1);
+}
+
+// v2.5: move a pong paddle (4 dots in column x, top at pad) one step towards
+// the ball, or away from it when it has to miss; returns the new top
+int pong_paddle(byte x, int pad, int by, boolean miss)
+{
+  int8_t d;
+  if (by > pad + 3 && pad + 4 <= Y_MAX)  d = miss ? (pad > 0 ? -1 : 0) : 1;
+  else if (by < pad + 1 && pad > 0)      d = miss ? (pad + 4 < Y_MAX ? 1 : 0) : -1;
+  else return pad;
+  for (byte i = 0; i < 4; i++)  plot(x, pad + i, 0);
+  pad += d;
+  for (byte i = 0; i < 4; i++)  plot(x, pad + i, 1);
+  return pad;
 }
 
 void pong_time()
@@ -419,36 +325,13 @@ void pong_time()
           ball_y_dir=0; 
         }
 
-        // check for scores (time changes)
-        if(ball_x_pos<0) {
-          //score_R++;
-          //paddle_delay-=4;
-          //ball_delay-=5;
+        // check for scores (time changes): the ball went out on either side
+        if(ball_x_pos<0 || ball_x_pos>X_MAX) {
           ball_x_pos=X_MAX/2;
           ball_y_pos=random(0,Y_MAX+1);
           ball_x_dir=random(0,2);
           ball_y_dir=random(0,2);
           puttime_3x5(4,0,13,0,time_now.hour(),time_now.minute());
-          //time_prev=time_now;
-          ball_delay=75;
-          paddle_delay=ball_delay*3/4;
-          //if(DEBUG) { Serial.print(int(score_L)); Serial.print(F(" ")); Serial.println(int(score_R)); }
-          if( anim_wait(750) )  return; // v2: non-blocking
-          if( midnight_random() )  return;
-          time_prev=time_now;
-        }
-
-        if(ball_x_pos>X_MAX) {
-          //score_L++;
-          //ball_delay-=5;
-          //paddle_delay-=4;
-          ball_x_pos=X_MAX/2;
-          ball_y_pos=random(0,Y_MAX+1);
-          ball_x_dir=random(0,2);
-          ball_y_dir=random(0,2);
-          //if(DEBUG) { Serial.print(int(score_L)); Serial.print(F(" ")); Serial.println(int(score_R)); } 
-          puttime_3x5(4,0,13,0,time_now.hour(),time_now.minute());         
-          //time_prev=time_now;
           ball_delay=75;
           paddle_delay=ball_delay*3/4;
           if( anim_wait(750) )  return; // v2: non-blocking
@@ -488,61 +371,9 @@ void pong_time()
       if(time_now.hour()!=time_prev.hour())  next_hour=true;
       else                                   next_hour=false;
 
-      //if(ball_x_dir) { // heading right
-      if(ball_x_pos>(X_MAX+1)/3) {
-        if(ball_y_pos>paddle_R+paddle_height-1 && paddle_R+paddle_height<=Y_MAX) {
-          for(int i=0; i<paddle_height; i++) { 
-            plot(X_MAX, paddle_R+i, 0); 
-          }
-          if(next_hour){
-            if(paddle_R>0)  paddle_R--; // move out of the way if it's time to score an hour
-          }
-          else              paddle_R++;
-          for(int i=0; i<paddle_height; i++) { 
-            plot(X_MAX, paddle_R+i, 1); 
-          }
-        }
-        else if(ball_y_pos<paddle_R+1 && paddle_R>0) {
-          for(int i=0; i<paddle_height; i++) { 
-            plot(X_MAX, paddle_R+i, 0); 
-          }
-          if(next_hour){
-            if(paddle_R+paddle_height<Y_MAX)  paddle_R++;  // move out of the way if it's time to score an hour
-          }
-          else                                paddle_R--;
-          for(int i=0; i<paddle_height; i++) { 
-            plot(X_MAX, paddle_R+i, 1); 
-          }
-        }
-      }
-
-      //else { // heading left
-      if(ball_x_pos<(X_MAX+1)*2/3) { 
-        if(ball_y_pos>paddle_L+paddle_height-1 && paddle_L+paddle_height<=Y_MAX) {
-          for(int i=0; i<paddle_height; i++) { 
-            plot(0, paddle_L+i, 0); 
-          }
-          if(next_minute){
-            if(paddle_L>0)  paddle_L--; // move out of the way if it's time to score an hour
-          }
-          else              paddle_L++;
-          for(int i=0; i<paddle_height; i++) { 
-            plot(0, paddle_L+i, 1); 
-          }
-        }
-        else if(ball_y_pos<paddle_L+1 && paddle_L>0) {
-          for(int i=0; i<paddle_height; i++) { 
-            plot(0, paddle_L+i, 0); 
-          }
-          if(next_minute){
-            if(paddle_L+paddle_height<Y_MAX)  paddle_L++; // move out of the way if it's time to score an hour
-          }
-          else                                paddle_L--;
-          for(int i=0; i<paddle_height; i++) { 
-            plot(0, paddle_L+i, 1); 
-          }
-        }
-      }
+      // the right paddle misses when an hour is due, the left one every minute
+      if(ball_x_pos>(X_MAX+1)/3)    paddle_R = pong_paddle(X_MAX, paddle_R, ball_y_pos, next_hour);
+      if(ball_x_pos<(X_MAX+1)*2/3)  paddle_L = pong_paddle(0,     paddle_L, ball_y_pos, next_minute);
 
       time_paddle=millis();
 

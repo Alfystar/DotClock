@@ -589,12 +589,14 @@ def cake(f, flicker):
 
 
 HEART_M = ['.#.#.', '#####', '#####', '.###.', '..#..']
+RING = [['..###..', '.#.#.#.', '#.....#', '#.....#', '.#...#.', '..###..'],      # the stone, the round band
+        ['#.###.#', '.#.#.#.', '#.....#', '#.....#', '.#...#.', '..###..']]      # the stone sparkles
 BEAT = 'LMLMMM'                     # the heart beats: lub-dub, pause
 
 
-def gift_open(f, heart_y):
+def gift_open(f, heart_y, item=None):
     if heart_y is not None:
-        f.sprite(8, heart_y, HEART)
+        f.sprite(8, heart_y, item or HEART)
     for x in range(6, 17):
         for y in range(9, H):
             f.px[x][y] = 0
@@ -610,27 +612,34 @@ def side_bursts(f, k, c):
             burst(f, c[b][0], c[b][1], phase * 4 / 8 * 0.9)
 
 
-def birthday():
+def birthday(wedding=False):
     fr = []
+    item = RING[0] if wedding else HEART
     for s in range(12):                                   # the gift shakes
         f = Frame(); x = 6 + ((s % 2) * 2 - 1 if s > 5 else 0)
         f.sprite(x, 6, GIFT[:3]); f.sprite(x, 9, GIFT[3:]); fr.append(f)
     for k in range(9):                                    # the lid is lifted, the heart rises
-        f = Frame(); gift_open(f, 10 - k); f.sprite(6, 6 - k, GIFT[:3]); fr.append(f)
+        f = Frame(); gift_open(f, 10 - k, item); f.sprite(6, 6 - k, GIFT[:3]); fr.append(f)
     c = [(3, 5), (20, 9)]
     for k in range(36):                                   # the heart beats, firecrackers on the sides
         f = Frame()
-        if BEAT[k % 6] == 'L':
+        if wedding:
+            gift_open(f, 2, RING[0] if k % 6 < 3 else RING[1])      # the stone sparkles
+        elif BEAT[k % 6] == 'L':
             gift_open(f, 2)
         else:
             gift_open(f, None); f.sprite(9, 3, HEART_M)
         f.sprite(6, -2, GIFT[:3])
         side_bursts(f, k, c)
         fr.append(f)
-    fr += scroll_frames("AUGURI MARIO 36 ANNI!")
+    fr += scroll_frames("BUON ANNIVERSARIO ROSSI 6 ANNI!" if wedding else "AUGURI MARIO 36 ANNI!")
     for _ in range(26):                                   # then the cake
         f = Frame(); cake(f, lambda: rnd.random() < 0.7); fr.append(f)
-    save("birthday", fr)
+    save("anniversary" if wedding else "birthday", fr)
+
+
+def anniversary():
+    birthday(wedding=True)
 
 
 def c_sprite(name, rows):
@@ -648,7 +657,7 @@ def c_points(name, pts):
 def write_header(path):
     g = GAME_SPRITES
     sprites = [("SPR_SANTA", SANTA), ("SPR_DEER0", DEER[0]), ("SPR_DEER1", DEER[1]), ("SPR_STAR7A", STAR7[0]), ("SPR_STAR7B", STAR7[1]), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
-               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M),
+               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M), ("SPR_RING0", RING[0]), ("SPR_RING1", RING[1]),
                ("SPR_BUNNY0", BUNNY[0]), ("SPR_BUNNY1", BUNNY[1]), ("SPR_EGG", EGG),
                ("SPR_PUMPKIN", PUMPKIN), ("SPR_GHOST_BIG0", GHOST_BIG[0]), ("SPR_GHOST_BIG1", GHOST_BIG[1]),
                ("SPR_JOSEPH", JOSEPH), ("SPR_MARY", MARY), ("SPR_MANGER", MANGER)]
@@ -672,6 +681,6 @@ if __name__ == "__main__":
         sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
     for fn in (big_time, basic_date_time, game_time, game_themes, pong_time, analog_dot_time, settings_menu,
-               santa_stars, santa_moon, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday):
+               santa_stars, santa_moon, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary):
         fn()
     print("GIFs written to", OUT)

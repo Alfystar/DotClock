@@ -52,6 +52,7 @@ They interrupt the current animation for about 10 s, then the animation starts a
 | Easter, Catholic and Orthodox | two weeks before Easter – Easter Monday | every 5 min | bunny, egg with the time |
 | Halloween | 25 October – 1 November | every 5 min | pumpkin and bat, ghost |
 | birthday | the whole day | every 5 min | gift, heart, wishes, cake |
+| wedding anniversary | the whole day | every 5 min | gift, ring, wishes, cake |
 
 How long they last (about): Santa 8 s, tree 10 s, nativity 7 s, New Year 10 s (with the countdown 22 s), Befana 7 s,
 bunny 8 s, egg 10 s, pumpkin 9 s, ghost 10 s, birthday 22 s (gift 8 s, wishes 10 s, cake 4 s). In game_time a holiday
@@ -90,12 +91,21 @@ The gift shakes, its lid is lifted and a heart rises out of the box, stopping on
 (lub-dub, pause) while firecrackers pop at random on the two sides, then "AUGURI <NAME> <AGE> ANNI!" scrolls by, and at the
 end a cake with flickering candles. The age is computed from the birth year; with year 0 only "AUGURI <NAME>!".
 
-Birthdays are a table in flash (`dotklok_v2.ino`), easy to extend (names in capitals, at most 9 letters):
+### Wedding anniversary
+
+![anniversary](img/anim/anniversary.gif)
+
+The same as the birthday, but a ring comes out of the gift and its stone sparkles; then "BUON ANNIVERSARIO <N> ANNI!".
+
+Birthdays and anniversaries are a table in flash (`dotklok_v2.ino`), easy to extend (names in capitals, at most
+11 characters; year 0 = unknown, the years are not shown):
 
 ```cpp
 const Birthday birthdays[] PROGMEM = {
-  { 10,  1, 1990, "MARIO" },
-  { 20,  5, 1990, "MARIA" },
+  { 10,  1, 1990, BIRTHDAY, "MARIO" },
+  { 20,  5, 1990, BIRTHDAY, "MARIA" },
+  { 10,  6, 2020, WEDDING,  "" },          // civil wedding
+  { 10,  6, 2020, WEDDING,  "" },          // religious wedding
 };
 ```
 

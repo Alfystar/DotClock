@@ -60,7 +60,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 30542 B | 1043 B      | 1005 B              |
+| v2.5     | 29190 B | 1042 B      | 1006 B              |
 
 ## Architettura del firmware
 
@@ -91,7 +91,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
   se `dst_enabled`, `adjust()` riceve l'ora locale. Verificato contro Europe/Rome 2024–2030. Impostazioni (12/24, ora legale) nella
   NVRAM del DS1307 (byte 0 magic 0xD7, byte 1 flag), non in EEPROM. big_time ogni minuto al secondo 30
   chiama `show_date()` (calendario 3 s).
-  Con B4 premuto all'accensione si entra in DEBUG (seriale a 57600).
+  Con B4 premuto all'accensione si entra in DEBUG (seriale a 57600), solo se compilato con `DEBUG_BUILD 1`.
 - All'avvio mostra la versione `REV[0].REV[2]` per 1 s: è la scritta "1.5" che compare a ogni reset.
 
 ## Problema principale: reset ogni ~1 ora (in indagine)
@@ -158,7 +158,7 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- **Flash al 99 % (v2.5, ~180 B liberi)**: ogni aggiunta va compensata. Candidati: messaggi DEBUG sulla seriale, screenTest, invader/tetris/pacman.
+- **Flash al 95 % (v2.5, ~1,5 KB liberi)**: ogni aggiunta va compensata. `DEBUG_BUILD 0` (default) toglie la modalità DEBUG dal compilato; con 1 potrebbe non starci più tutto.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` scrive in `display[][]` senza controllare i limiti.
 

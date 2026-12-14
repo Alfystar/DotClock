@@ -494,9 +494,9 @@ void fb_side_bursts(byte k, int8_t *cx, int8_t *cy)
 
 // the gift without the lid (heart_y > Y_MAX: no heart); the heart is cut at
 // the box's top edge
-void fb_gift_open(int heart_y)
+void fb_gift_open(int heart_y, const uint16_t *heart)
 {
-  fb_bmp(8, heart_y, SPR_HEART);
+  fb_bmp(8, heart_y, heart);
   for (byte x = 6; x < 17; x++)
     for (byte y = 9; y <= Y_MAX; y++)  fb_set(x, y, 0);
   fb_bmp(6, 9, SPR_GIFT_BOX);
@@ -512,33 +512,37 @@ boolean sp_birthday(const DateTime& t)
     fb_bmp(x, 9, SPR_GIFT_BOX);
     if (sp_frame(150))  return true;
   }
-  // the lid is lifted, the heart rises out of the box
+  // the lid is lifted, the heart (or the ring) rises out of the box
   // and stops 1 pixel above it, below the lid
+  boolean wedding = pgm_read_byte_near(&birthdays[hol_bday].kind) == WEDDING;
+  const uint16_t *item = wedding ? SPR_RING0 : SPR_HEART;
   for (byte k = 0; k <= 8; k++) {
     fb_clear();
-    fb_gift_open(10 - k);
+    fb_gift_open(10 - k, item);
     fb_bmp(6, 6 - k, SPR_GIFT_LID);
     if (sp_frame(150))  return true;
   }
-  // the heart beats, firecrackers pop on the sides
+  // the heart beats (the ring's stone sparkles), firecrackers pop on the sides
   int8_t cx[2] = { 3, 20 }, cy[2] = { 5, 9 };
   for (byte k = 0; k < 36; k++) {
     fb_clear();
     byte big = (k % 6 == 0 || k % 6 == 2);     // the heart beats: lub-dub, pause
-    fb_gift_open(big ? 2 : 16);
-    if (!big)  fb_bmp(9, 3, SPR_HEART_M);
+    if (wedding)  fb_gift_open(2, (k % 6 < 3) ? SPR_RING0 : SPR_RING1);
+    else          fb_gift_open(big ? 2 : 16, SPR_HEART);
+    if (!wedding && !big)  fb_bmp(9, 3, SPR_HEART_M);
     fb_bmp(6, -2, SPR_GIFT_LID);
     fb_side_bursts(k, cx, cy);
     if (sp_frame(130))  return true;
   }
-  // the wishes: AUGURI <NAME> <AGE> ANNI!
-  char s[32];
-  strcpy_P(s, PSTR("AUGURI "));
-  byte n = 7;
+  // the wishes: AUGURI <NAME> <AGE> ANNI! / BUON ANNIVERSARIO <NAME> <N> ANNI!
+  char s[44];
+  strcpy_P(s, wedding ? PSTR("BUON ANNIVERSARIO ") : PSTR("AUGURI "));
+  byte n = strlen(s);
   for (byte i = 0; i < sizeof(birthdays[0].name) - 1; i++, n++) {
     s[n] = pgm_read_byte_near(&birthdays[hol_bday].name[i]);
     if (!s[n]) break;
   }
+  if (s[n - 1] == ' ')  n--;                  // empty name
   uint16_t born = pgm_read_word_near(&birthdays[hol_bday].year);
   if (born && born < t.year()) {
     byte age = t.year() - born;

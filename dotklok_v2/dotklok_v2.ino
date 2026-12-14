@@ -27,7 +27,15 @@
 
 /*** DEFINES AND GLOBAL VARIABLES ***/
 
-boolean DEBUG=false ; // can be forced true by pressing B4 during setup
+// v2.5: DEBUG_BUILD 1 builds the debug mode (B4 held at power-up: debug prints on
+// the serial port, screen test). With 0, DEBUG is a constant false and the
+// compiler leaves out every "if(DEBUG)" block: more flash for the animations.
+#define DEBUG_BUILD 0
+#if DEBUG_BUILD
+boolean DEBUG=false;           // forced true by pressing B4 during setup
+#else
+const boolean DEBUG=false;
+#endif
 const boolean PAUSE=false; // if true, use B5 to pause the clock for taking photographs
 
 int animation=1;
@@ -46,15 +54,22 @@ char REV[]="2.5";
 #include "src/ht1632/font.h"
 #include "sprites.h"
 
-/*** BIRTHDAYS (v2.5) ***
- * On these days the birthday animation (gift, heart, "AUGURI <NAME> <AGE> ANNI!",
- * cake) appears every 5 minutes. Names in capitals, at most 9 letters (A-Z).
- * Year 0 = unknown: the age is not shown.
+/*** BIRTHDAYS AND ANNIVERSARIES (v2.5) ***
+ * On these days, every 5 minutes: a gift opens, a heart (birthday) or a ring
+ * (wedding anniversary) comes out, then the wishes scroll by and a cake:
+ *   BIRTHDAY:  "AUGURI <NAME> <N> ANNI!"
+ *   WEDDING:   "BUON ANNIVERSARIO <NAME> <N> ANNI!" (the name can be empty)
+ * Name in capitals (A-Z, space), at most 11 characters.
+ * Year = birth or wedding year; 0 = unknown, the years are not shown.
  */
-struct Birthday { uint8_t day, month; uint16_t year; char name[10]; };
+#define BIRTHDAY 0
+#define WEDDING  1
+struct Birthday { uint8_t day, month; uint16_t year; uint8_t kind; char name[12]; };
 const Birthday birthdays[] PROGMEM = {
-  { 10,  1, 1990, "MARIO" },
-  { 20,  5, 1990, "MARIA" },
+  { 10,  1, 1990, BIRTHDAY, "MARIO" },
+  { 20,  5, 1990, BIRTHDAY, "MARIA" },
+  { 10,  6, 2020, WEDDING,  "" },          // civil wedding
+  { 10,  6, 2020, WEDDING,  "" },          // religious wedding
 };
 #define N_BIRTHDAYS (sizeof(birthdays) / sizeof(birthdays[0]))
 byte special_pending = 0;   // holiday animation to show (specials.ino), run by loop()
@@ -1187,7 +1202,9 @@ void setup()
   digitalWrite(8, HIGH);
 
   // debug mode forced by B4 pressed during start up
+#if DEBUG_BUILD
   if(!digitalRead(7))  DEBUG=true;
+#endif
   
   Serial.begin(57600);
   Serial.print(F("DOTKLOK ")); Serial.println(REV);
