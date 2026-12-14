@@ -160,16 +160,17 @@ void basic_date_time(){
       power_up=false;
 
       byte s = time_now.second();
-      for(byte x=4; x<=20; x++)  for(byte y=2; y<=6; y++)  plot(x,y,0);
+      for(byte x=3; x<=20; x++)  for(byte y=2; y<=6; y++)  plot(x,y,0);
       if( s % 10 >= 8 ){                               // the year
-        putnum_3x5(5, 2, time_now.year(), 4);
+        putnum_3x5(4, 2, time_now.year(), 4);
       }
       else{                                            // day|month
-        putchar_3x5(5,2,'0'+time_now.day()/10);
-        putchar_3x5(8,2,'0'+time_now.day()%10);
-        for(byte y=3; y<=5; y++)  plot(12,y,1);
-        putchar_3x5(14,2,'0'+time_now.month()/10);
-        putchar_3x5(17,2,'0'+time_now.month()%10);
+        // centered on column 11, like the colon of the time below
+        putchar_3x5(4,2,'0'+time_now.day()/10);
+        putchar_3x5(7,2,'0'+time_now.day()%10);
+        for(byte y=3; y<=5; y++)  plot(11,y,1);
+        putchar_3x5(13,2,'0'+time_now.month()/10);
+        putchar_3x5(16,2,'0'+time_now.month()%10);
       }
 
       puttime_4x7(1,8,13,8,time_now.hour(),time_now.minute());

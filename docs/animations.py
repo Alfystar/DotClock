@@ -165,9 +165,9 @@ def basic_date_time():
     for s in range(0, 60, 2):
         f = Frame()
         if s % 10 >= 8:                                  # every 10 s the year, for 2 s
-            for k, d in enumerate([2, 0, 2, 6]): f.d35(5 + 4 * k, 2, d)
+            for k, d in enumerate([2, 0, 2, 6]): f.d35(4 + 4 * k, 2, d)
         else:
-            two(f, f.d35, 5, 2, 13, 3); f.cols(11, 2, BAR5, 5); two(f, f.d35, 14, 2, 12, 3)
+            two(f, f.d35, 4, 2, 13, 3); f.cols(10, 2, BAR5, 5); two(f, f.d35, 13, 2, 12, 3)
         time_4x7(f, 8, 14, 5)
         edge_seconds(f, s)
         fr.append(f)
