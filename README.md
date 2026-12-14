@@ -113,7 +113,7 @@ After a power-on the clock always starts from big_time. Every animation also sho
 show the calendar (weekday and day/month, e.g. `DOM` / `13/12`) for 3 s once a minute at second 30 (any button brings the
 time back); basic_date_time and analog_dot_time show it all the time.
 During holidays (Christmas, New Year, Befana, Easter, Halloween) and on birthdays, special animations appear by themselves
-every 15 minutes. All the animations, with previews: [docs/ANIMATIONS.md](docs/ANIMATIONS.md).
+every 5 minutes. All the animations, with previews: [docs/ANIMATIONS.md](docs/ANIMATIONS.md).
 
 ### Settings menu
 

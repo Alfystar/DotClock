@@ -60,7 +60,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 30192 B | 1043 B      | 1005 B              |
+| v2.5     | 30542 B | 1043 B      | 1005 B              |
 
 ## Architettura del firmware
 
@@ -71,7 +71,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
   stanno nel tag git `v2.0`. Tutte mostrano anche la data (big/game/pong: `show_date()` al secondo 30; basic e analog fissa).
 - Feste e compleanni (`specials.ino`): `special_poll()`, chiamata da `change_animation()` una volta al secondo, imposta
   `special_pending` e fa uscire l'animazione; `loop()` chiama `special_show()` e poi riparte l'animazione.
-  Ogni 15 min (5 nel giorno della festa) ai secondi 15–25; conto alla rovescia il 31/12 alle 23:59:50. Periodi in `holiday_today()`
+  Ogni 5 min ai secondi 15–25; conto alla rovescia il 31/12 alle 23:59:50. Periodi in `holiday_today()`
   (Pasqua cattolica e ortodossa calcolate, da 2 settimane prima a Pasquetta). Compleanni: tabella `birthdays[]` in `dotklok_v2.ino`.
   Le animazioni speciali disegnano in `display[][]` e `fb_flush()` invia solo i pixel cambiati. Un tasto le interrompe.
 - Sprite: `sprites.h` è **generato** da `docs/animations.py --header` (stessi disegni delle GIF di `docs/ANIMATIONS.md`): non modificarlo a mano.
@@ -158,7 +158,7 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- **Flash al 98 % (v2.5, ~530 B liberi)**: ogni aggiunta va compensata. Candidati: messaggi DEBUG sulla seriale, screenTest, invader/tetris/pacman.
+- **Flash al 99 % (v2.5, ~180 B liberi)**: ogni aggiunta va compensata. Candidati: messaggi DEBUG sulla seriale, screenTest, invader/tetris/pacman.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` scrive in `display[][]` senza controllare i limiti.
 

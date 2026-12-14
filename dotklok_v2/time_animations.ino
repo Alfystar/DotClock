@@ -180,10 +180,10 @@ void big_time(){
 
     } // end if now.min != prev.min
 
-    // v2.5: seconds bar on the bottom row (x 1-22: 0 and 23 are the AM/PM dots)
+    // v2.5: seconds line, top row then bottom row (x 1-22: 0 and 23 are the AM/PM dots)
     if( time_now.second() != bar_s ){
       bar_s = time_now.second();
-      seconds_bar(1, 22, bar_s);
+      seconds_bar(1, 22, bar_s, 0, Y_MAX);
     }
 
     /* CHECK BUTTONS (return to main loop if necessary) */
@@ -268,7 +268,7 @@ void basic_date_time(){
 
       puttime_4x7(1,7,13,7,time_now.hour(),time_now.minute());
 
-      seconds_bar(0, 24, time_now.second());
+      seconds_bar(0, 24, time_now.second(), 5, Y_MAX);
 
       time_prev = time_now;
     }

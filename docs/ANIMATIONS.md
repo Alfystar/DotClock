@@ -17,8 +17,8 @@ birthdays, which appear by themselves over any animation.
 
 | # | animation | preview | what it shows |
 |---|---|---|---|
-| 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The bottom row is a **seconds bar** that fills up during the minute. At second 30 the **calendar** (weekday and day/month) is shown for 3 s. |
-| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | The date on one row (`13|12|26`, a short vertical bar between the numbers), the time in 4x7 digits and the seconds bar. The date is set in the settings menu. |
+| 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The **seconds** are a line going around the digits: the first 30 s it grows left to right on the top row, the last 30 s it goes on right to left on the bottom row. At second 30 the **calendar** (weekday and day/month) is shown for 3 s. |
+| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | The date on one row (`13|12|26`, a short vertical bar between the numbers), the time in 4x7 digits and the seconds line (left to right under the date, then right to left on the bottom row). The date is set in the settings menu. |
 | 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). Once a minute, at second 30, the calendar for 3 s, as in big_time. |
 | 4 | `pong_time` | ![pong_time](img/anim/pong_time.gif) | A game of pong plays itself. The scores are the time: every minute the left player misses (right score = minutes), every hour the right player misses (left score = hours, minutes back to 00). A dashed net in the middle. Once a minute, at second 30, the calendar for 3 s. |
 | 5 | `analog_dot_time` | ![analog_dot_time](img/anim/analog_dot_time.gif) | An analog clock with real hands (long = minutes, short = hours, to the minute), 12 hour dots around it, a dot for the seconds running just inside them, and the day (above) and month (below) on the right. |
@@ -46,11 +46,11 @@ They interrupt the current animation for about 10 s, then the animation starts a
 
 | when | period | how often | animations |
 |---|---|---|---|
-| Christmas | 1–30 December | every 15 min, every 5 min on the 25th | Santa's sleigh (stars or moon), tree with the time, nativity |
-| New Year | 31 December – 1 January | every 15 min; the countdown always at 23:59:50 on the 31st | countdown, fireworks, "BUON 2027!" |
-| Befana | 2–6 January | every 15 min, every 5 min on the 6th | Befana on her broom |
-| Easter, Catholic and Orthodox | two weeks before Easter – Easter Monday | every 15 min, every 5 min on Easter day | bunny, egg with the time |
-| Halloween | 25 October – 1 November | every 15 min, every 5 min on the 31st | pumpkin and bat, ghost |
+| Christmas | 1–30 December | every 5 min | Santa's sleigh (stars or moon), tree with the time, nativity |
+| New Year | 31 December – 1 January | every 5 min; the countdown always at 23:59:50 on the 31st | countdown, fireworks, "BUON 2027!" |
+| Befana | 2–6 January | every 5 min | Befana on her broom |
+| Easter, Catholic and Orthodox | two weeks before Easter – Easter Monday | every 5 min | bunny, egg with the time |
+| Halloween | 25 October – 1 November | every 5 min | pumpkin and bat, ghost |
 | birthday | the whole day | every 5 min | gift, heart, wishes, cake |
 
 How long they last (about): Santa 8 s, tree 10 s, nativity 7 s, New Year 10 s (with the countdown 22 s), Befana 7 s,
@@ -66,14 +66,14 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 | Santa, starry sky | Santa and the moon | tree with the time | nativity |
 |---|---|---|---|
 | ![](img/anim/xmas_santa_stars.gif) | ![](img/anim/xmas_santa_moon.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_nativity.gif) |
-| Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars; Santa waves. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette. | The lights of the tree twinkle at random; the time stays readable on the right. | Joseph, Mary and the manger under a lean-to with a straw roof; the twinkling comet crosses the sky above it from right to left, with its tail. |
+| Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars while the snow falls; Santa waves. The same sleigh crosses game_time. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette, and so do the snowflakes. | The lights of the tree twinkle at random; the time stays readable on the right. | Joseph, Mary and the manger under a lean-to with a straw roof; the twinkling comet crosses the sky above it from right to left, with its tail. |
 
 ### New Year and Befana
 
 | New Year | Befana |
 |---|---|
 | ![](img/anim/newyear.gif) | ![](img/anim/befana.gif) |
-| On 31 December at 23:59:50 a countdown in big digits, then fireworks and "BUON 2027!" (the new year). On the 31st and the 1st the fireworks also come back every 15 minutes. | The Befana flies across on her broom (pointed hat, nose, shawl, broom with bristles) leaving sparks behind. |
+| On 31 December at 23:59:50 a countdown in big digits, then fireworks and "BUON 2027!" (the new year). On the 31st and the 1st the fireworks also come back every 5 minutes. | The Befana flies across on her broom (pointed hat, nose, shawl, broom with bristles) leaving sparks behind. |
 
 ### Easter and Halloween
 

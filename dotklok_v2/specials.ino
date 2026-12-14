@@ -1,7 +1,7 @@
 /*** v2.5: HOLIDAYS AND BIRTHDAYS ***
  *
  * During a holiday period (or on a birthday) a special animation is shown
- * for ~10 s every 15 minutes (every 5 minutes on the day itself), over any
+ * for ~10 s every 5 minutes, over any
  * clock animation. special_poll() is called from change_animation(): when
  * one is due it only sets special_pending and returns true, so the running
  * animation returns to loop(), which shows the special animation and then
@@ -55,27 +55,28 @@ void fb_dot(int x, int y)
   if (x >= 0 && x <= X_MAX && y >= 0 && y <= Y_MAX)  display[x][y] = fb_xor ? !display[x][y] : 1;
 }
 
+// where to draw: 0 / 1 = erase / draw straight on the display, TO_FB = into
+// the display[][] frame buffer (through fb_dot)
+#define TO_FB 2
+
+void put_dot(int x, int y, byte to)
+{
+  if (to == TO_FB)  fb_dot(x, y);
+  else              plot(x, y, to);
+}
+
 // a sprite from sprites.h: width, height, one word per column (bit 0 = top)
-void fb_bmp(int x, int y, const uint16_t *b)
+void put_bmp(int x, int y, const uint16_t *b, byte to)
 {
   byte w = pgm_read_word_near(b), h = pgm_read_word_near(b + 1);
   for (byte c = 0; c < w; c++) {
     uint16_t dots = pgm_read_word_near(b + 2 + c);
     for (byte r = 0; r < h; r++)
-      if (dots & (1u << r))  fb_dot(x + c, y + r);
+      if (dots & (1u << r))  put_dot(x + c, y + r, to);
   }
 }
 
-// same, straight on the display: on=1 draws the lit pixels, on=0 erases them
-void put_bmp(int x, int y, const uint16_t *b, byte on)
-{
-  byte w = pgm_read_word_near(b), h = pgm_read_word_near(b + 1);
-  for (byte c = 0; c < w; c++) {
-    uint16_t dots = pgm_read_word_near(b + 2 + c);
-    for (byte r = 0; r < h; r++)
-      if (dots & (1u << r))  plot(x + c, y + r, on);
-  }
-}
+void fb_bmp(int x, int y, const uint16_t *b) { put_bmp(x, y, b, TO_FB); }
 
 // a+(b-a)*i/n rounded, for lines
 int lerp_round(int a, int b, int i, int n)
@@ -240,8 +241,9 @@ boolean special_poll()
   else {
     boolean big;
     byte hol = holiday_today(t, big);
-    // seconds 15-25: away from the minute change and from big_time's calendar (30)
-    if (!hol || s < 15 || s > 25 || t.minute() % (big ? 5 : 15))  return false;
+    // every 5 minutes, at seconds 15-25: away from the minute change and from
+    // big_time's calendar (30)
+    if (!hol || s < 15 || s > 25 || t.minute() % 5)  return false;
     if (hol == HOL_NEWYEAR && slot == 0)  return false;   // just after the countdown
     special_pending = hol;
   }
@@ -252,19 +254,23 @@ boolean special_poll()
 /*** the special animations (each returns true if stopped by a button) ***/
 
 // Santa's sleigh: a reindeer, the reins, Santa waving (inverted when fb_xor is on)
-void fb_sleigh(int x, int y, byte i)
+
+void put_sleigh(int x, int y, byte fr, byte to)   // fr = 0/1: legs and arm
 {
-  fb_bmp(x, y + 2, ((i / 2) & 1) ? SPR_DEER1 : SPR_DEER0);
-  for (byte k = 0; k < 5; k++)  fb_dot(x + 6 + k, y + 5 + (k >= 2));     // the reins
-  fb_bmp(x + 10, y, SPR_SANTA);
-  byte a = ((i / 2) & 1) * 2;                                            // the arm waves
-  for (byte k = a; k < a + 2; k++)
-    fb_dot(x + 10 + pgm_read_byte_near(&SANTA_ARM[k][0]), y + pgm_read_byte_near(&SANTA_ARM[k][1]));
+  put_bmp(x, y + 2, fr ? SPR_DEER1 : SPR_DEER0, to);
+  for (byte k = 0; k < 5; k++)  put_dot(x + 6 + k, y + 5 + (k >= 2), to);   // the reins
+  put_bmp(x + 10, y, SPR_SANTA, to);
+  for (byte k = fr * 2; k < fr * 2 + 2; k++)                                 // the arm waves
+    put_dot(x + 10 + pgm_read_byte_near(&SANTA_ARM[k][0]), y + pgm_read_byte_near(&SANTA_ARM[k][1]), to);
 }
 
-// Santa's sleigh in a sky of twinkling stars, or in front of the full moon
+// Santa's sleigh in a sky of twinkling stars, or in front of the full moon,
+// while the snow falls
+#define SNOWFLAKES 8
 boolean sp_santa(boolean moon)
 {
+  int8_t fx[SNOWFLAKES], fy[SNOWFLAKES];
+  for (byte k = 0; k < SNOWFLAKES; k++) { fx[k] = random(X_MAX + 1);  fy[k] = random(Y_MAX + 1); }
   for (int s = 0; s < 52; s++) {
     fb_clear();
     if (moon) {
@@ -275,8 +281,14 @@ boolean sp_santa(boolean moon)
     else
       for (byte k = 0; k < sizeof(SKY_STARS) / 2; k++)
         if ((s + k * 3) % 7)  fb_set(pgm_read_byte_near(&SKY_STARS[k][0]), pgm_read_byte_near(&SKY_STARS[k][1]), 1);
-    fb_xor = moon;
-    fb_sleigh((moon ? 26 : 24) - s, (moon ? 4 : 3) + (int8_t)pgm_read_byte_near(&BOB8[(s / 2) % 8]), s);
+    fb_xor = moon;                    // over the moon: dark flakes, dark sleigh
+    for (byte k = 0; k < SNOWFLAKES; k++) {
+      if (s & 1)  fy[k]++;            // the snow falls slowly, swaying
+      if (!random(3))  fx[k] += random(-1, 2);
+      if (fy[k] > Y_MAX) { fy[k] = 0;  fx[k] = random(X_MAX + 1); }
+      fb_dot(fx[k], fy[k]);
+    }
+    put_sleigh((moon ? 26 : 24) - s, (moon ? 4 : 3) + (int8_t)pgm_read_byte_near(&BOB8[(s / 2) % 8]), (s / 2) & 1, TO_FB);
     fb_xor = false;
     if (sp_frame(150))  return true;
   }
@@ -579,10 +591,10 @@ void special_show(byte what)
 // right and eats the time. Returns true if the animation must return.
 boolean game_cross(byte hol)
 {
-  const uint16_t *f0, *f1;
-  boolean rocket = false;
+  const uint16_t *f0 = SPR_G_ROCKET0, *f1 = SPR_G_ROCKET0;
+  boolean rocket = false, sleigh = false;
   switch (hol) {
-    case HOL_XMAS:      f0 = SPR_G_SLEIGH0;  f1 = SPR_G_SLEIGH1;  break;
+    case HOL_XMAS:      sleigh = true;  break;   // Santa's sleigh from the special animation
     case HOL_BEFANA:    f0 = SPR_G_BEFANA0;  f1 = SPR_G_BEFANA1;  break;
     case HOL_EASTER:    f0 = SPR_G_BUNNY0;   f1 = SPR_G_BUNNY1;   break;
     case HOL_HALLOWEEN:
@@ -592,16 +604,18 @@ boolean game_cross(byte hol)
     case HOL_BIRTHDAY:  f0 = SPR_G_CAKE0;    f1 = SPR_G_CAKE1;    break;
     default:            f0 = f1 = SPR_G_ROCKET0;  rocket = true;  break;   // new year
   }
-  int w = pgm_read_word_near(f0), h = pgm_read_word_near(f0 + 1);
+  int w = sleigh ? 23 : pgm_read_word_near(f0), h = sleigh ? 10 : pgm_read_word_near(f0 + 1);
   int y0 = (Y_MAX + 1 - h) / 2, py = y0;
-  const uint16_t *pf = f0;
+  byte pfr = 0;
   for (int x = X_MAX + 1; x > -w - 6; x--) {
-    put_bmp(x + 1, py, pf, 0);                          // erase the previous frame
+    if (sleigh)  put_sleigh(x + 1, py, pfr, 0);         // erase the previous frame
+    else         put_bmp(x + 1, py, pfr ? f1 : f0, 0);
     for (int c = x + w; c <= x + w + 6; c++)            // and what is left behind
       for (byte y = 0; y <= Y_MAX; y++)  plot(c, y, 0);
-    pf = (x & 2) ? f1 : f0;
-    py = y0 + ((!rocket && (x & 2)) ? 1 : 0);
-    put_bmp(x, py, pf, 1);
+    pfr = (x & 2) ? 1 : 0;
+    py = y0 + ((!rocket && pfr) ? 1 : 0);
+    if (sleigh)  put_sleigh(x, py, pfr, 1);
+    else         put_bmp(x, py, pfr ? f1 : f0, 1);
     if (rocket)
       for (byte k = 1; k < 5; k++)  if (random(10) < 6)  plot(x + w + k, y0 + 2 + random(-1, 2), 1);
     if (anim_wait(70))  return true;
@@ -609,9 +623,15 @@ boolean game_cross(byte hol)
   return false;
 }
 
-// v2.5: seconds bar on the bottom row: len pixels from x0, filling up in a minute
-void seconds_bar(byte x0, byte len, byte s)
+// v2.5: the seconds, as a line len pixels long from x0 that goes around:
+// the first 30 s it grows left to right on row ytop, the last 30 s it goes
+// on right to left on row ybot
+void seconds_bar(byte x0, byte len, byte s, byte ytop, byte ybot)
 {
-  byte n = 1 + s * len / 60;
-  for (byte i = 0; i < len; i++)  plot(x0 + i, Y_MAX, i < n);
+  byte top = s < 30 ? 1 + s * len / 30 : len;
+  byte bot = s < 30 ? 0 : 1 + (s - 30) * len / 30;
+  for (byte i = 0; i < len; i++) {
+    plot(x0 + i, ytop, i < top);
+    plot(x0 + len - 1 - i, ybot, i < bot);
+  }
 }
