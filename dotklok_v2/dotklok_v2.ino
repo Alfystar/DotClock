@@ -980,9 +980,9 @@ uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)
 
 #define SET_PAGES   7      // year, month, day, hours, minutes, 12/24 h, summer time
 #define SET_BLINK   400
-#define SET_DEBOUNCE 10    // ms a button must be stable to count
+#define SET_DEBOUNCE 5     // ms a button must be stable to count
 #define SET_DELAY   400    // ms held before B3/B4 start repeating
-#define SET_REPEAT  50     // then one step every SET_REPEAT ms: +-1 the first 4, then +-2, +-3, +-4 (4 each), at most +-5
+#define SET_REPEAT  150    // then one step every SET_REPEAT ms: +-1 the first 4, then +-2, +-3, +-4 (4 each), at most +-5
 
 // v[]: 0 year (0..99), 1 month, 2 day, 3 hour, 4 minute, 5 twelve_hour, 6 dst
 void settings_draw(byte page, const int8_t *v, boolean on)

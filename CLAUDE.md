@@ -90,7 +90,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 - Pulsanti: B1=D6, B2=D5, B3=D8, B4=D7, B5=D4 (interruttore a slitta "midnight random"). Pull-up interni, attivi bassi.
   B3/B4 cambiano animazione al rilascio. B3+B4 tenuti 1 s = diagnostica (solo con `DEBUG_BUILD 1`), B1+B2 tenuti 1 s = menu impostazioni
   (`settings_menu()`: anno, mese, giorno, ore, minuti, 12/24, ora legale; B1/B2 pagine, B3/B4 valore, B1+B2 insieme = salva ed esce).
-  Il menu si apre subito dopo 1 s, senza aspettare il rilascio; debounce 10 ms; B3/B4 tenuti: ripetizione ogni 50 ms
+  Il menu si apre subito dopo 1 s, senza aspettare il rilascio; debounce 5 ms; B3/B4 tenuti: ripetizione ogni 150 ms
   dopo 0,4 s, ±1 per 4 passi, poi ±2, ±3, ±4 (4 passi ciascuno), poi ±5 (costanti `SET_DEBOUNCE`, `SET_DELAY`, `SET_REPEAT`).
   Entrambe le combinazioni si intercettano in `change_animation()`.
 - Nelle animazioni niente `delay()`: si usa `if( anim_wait(ms) ) return;`, che fa polling di `change_animation()` finché non è
