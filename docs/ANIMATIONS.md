@@ -66,22 +66,17 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 
 ### Christmas
 
-| Santa, starry sky | Santa and the moon | tree with the time | nativity |
-|---|---|---|---|
-| ![](img/anim/xmas_santa_stars.gif) | ![](img/anim/xmas_santa_moon.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_nativity.gif) |
-| Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars while the snow falls; Santa waves. The same sleigh crosses game_time. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette, and so do the snowflakes. | The lights of the tree twinkle at random; the time stays readable on the right. | Joseph, Mary and the manger under a lean-to with a straw roof; the twinkling comet crosses the sky above it from right to left, with its tail. |
-
-| snowman |
-|---|
-| ![](img/anim/xmas_snowman.gif) |
-| A snowman with a top hat waves while the snow falls. |
+| Santa, starry sky | Santa and the moon | tree with the time | snowman | nativity |
+|---|---|---|---|---|
+| ![](img/anim/xmas_santa_stars.gif) | ![](img/anim/xmas_santa_moon.gif) | ![](img/anim/xmas_tree.gif) | ![](img/anim/xmas_snowman.gif) | ![](img/anim/xmas_nativity.gif) |
+| Santa's sleigh, pulled by a galloping reindeer, crosses a sky of twinkling stars while the snow falls; Santa waves. The same sleigh crosses game_time. | The same sleigh in front of a big full moon: over the moon its pixels are inverted, so it shows as a dark silhouette, and so do the snowflakes. | The lights of the tree twinkle at random; the time stays readable on the right. | A snowman with a top hat, in the middle of the screen, waves while the snow falls. | Joseph, Mary and the manger under a lean-to with a straw roof; the twinkling comet crosses the sky above it from right to left, with its tail. |
 
 ### New Year and Befana
 
 | New Year | Befana |
 |---|---|
 | ![](img/anim/newyear.gif) | ![](img/anim/befana.gif) |
-| On 31 December at 23:59:50 a countdown in big digits, then fireworks and "BUON 2027!" (English "HAPPY 2027!", the new year). On the 31st and the 1st the fireworks also come back every 5 minutes. | The Befana flies across on her broom (pointed hat, nose, shawl, broom with bristles) leaving sparks behind. |
+| On 31 December at 23:59:50 a countdown in big digits, then fireworks and the new year: it `BUON 2027!`, en `HAPPY 2027!`. On the 31st and the 1st the fireworks also come back every 5 minutes. | The Befana flies across on her broom (pointed hat, nose, shawl, broom with bristles) leaving sparks behind. |
 
 ### Easter and Halloween
 
@@ -94,30 +89,54 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 
 ![birthday](img/anim/birthday.gif)
 
-The gift shakes, its lid is lifted and a heart rises out of the box, stopping one pixel above it. The heart beats
-(lub-dub, pause) while firecrackers pop at random on the two sides, then "AUGURI <NAME> <AGE> ANNI!" (English "HAPPY BIRTHDAY <NAME> <AGE> YEARS!") scrolls by,
-and at the end a cake with flickering candles. The age is computed from the birth year; with year 0 only
-"AUGURI <NAME>!" ("HAPPY BIRTHDAY <NAME>!"). With 1 the singular: "1 ANNO", "1 YEAR".
+- The gift shakes, its lid is lifted and a heart rises out of the box, stopping one pixel above it.
+- The heart beats (lub-dub, pause) while firecrackers pop at random on the two sides.
+- The wishes scroll by:
+  - it: `AUGURI` **`<NAME>`** **`<N>`** `ANNI!`
+  - en: `HAPPY BIRTHDAY` **`<NAME>`** **`<N>`** `YEARS!`
+- At the end, a cake with flickering candles.
+
+**`<N>`** is the age, computed from the birth year:
+
+- with year 0 (unknown) it is left out:
+  - it: `AUGURI` **`<NAME>`** `!`
+  - en: `HAPPY BIRTHDAY` **`<NAME>`** `!`
+- with 1 the word is singular:
+  - it: `1 ANNO`
+  - en: `1 YEAR`
+
+The texts below use the same rules. In all of them, fixed text is in `code` and the **`<parameters>`** are in bold.
 
 ### Wedding anniversary
 
 ![anniversary](img/anim/anniversary.gif)
 
-The same as the birthday, but a ring comes out of the gift and its stone sparkles; then "BUON ANNIVERSARIO <NAME> <N> ANNI!"
-(English "HAPPY ANNIVERSARY <NAME> <N> YEARS!"; the name can be empty).
+- The same as the birthday, but a ring comes out of the gift and its stone sparkles.
+- The wishes:
+  - it: `BUON ANNIVERSARIO` **`<NAME>`** **`<N>`** `ANNI!`
+  - en: `HAPPY ANNIVERSARY` **`<NAME>`** **`<N>`** `YEARS!`
+- **`<NAME>`** can be empty; **`<N>`** = years since the wedding.
 
 ### First kiss
 
 ![first_kiss](img/anim/first_kiss.gif)
 
-The same again: a tulip comes out as a bud and opens, then "<N> ANNI DAL PRIMO BACIO!"
-(English "<N> YEARS SINCE OUR FIRST KISS!"; with year 0 "PRIMO BACIO!", "OUR FIRST KISS!").
+- The same again, but a tulip comes out of the gift as a bud and opens.
+- The wishes (there is no name):
+  - it: **`<N>`** `ANNI DAL PRIMO BACIO!`
+  - en: **`<N>`** `YEARS SINCE OUR FIRST KISS!`
+- With year 0:
+  - it: `PRIMO BACIO!`
+  - en: `OUR FIRST KISS!`
 
 ### Name day
 
 ![nameday](img/anim/nameday.gif)
 
-Two balloons come out of the gift and bob, then "BUON ONOMASTICO <NAME>!" (English "HAPPY NAME DAY <NAME>!").
+- Two balloons come out of the gift and bob.
+- The wishes (no years):
+  - it: `BUON ONOMASTICO` **`<NAME>`** `!`
+  - en: `HAPPY NAME DAY` **`<NAME>`** `!`
 
 ### Your own dates
 
