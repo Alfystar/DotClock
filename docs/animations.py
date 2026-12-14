@@ -169,21 +169,30 @@ def basic_date_time():
         else:
             two(f, f.d35, 5, 2, 13, 3); f.cols(11, 2, BAR5, 5); two(f, f.d35, 14, 2, 12, 3)
         time_4x7(f, 8, 14, 5)
-        edge = [(x, 0) for x in range(24)] + [(23, y) for y in range(1, 15)] + \
-               [(x, 15) for x in range(23, -1, -1)] + [(0, y) for y in range(14, 0, -1)]
-        for (x, y) in edge[:1 + s * 76 // 60]:           # the seconds run around the edge
-            f.p(x, y)
+        edge_seconds(f, s)
         fr.append(f)
     save("basic_date_time", fr)
 
 
-def game_frames(sprite_frames, y0, bob=True, trail=None):
+EDGE = [(x, 0) for x in range(24)] + [(23, y) for y in range(1, 15)] + \
+       [(x, 15) for x in range(23, -1, -1)] + [(0, y) for y in range(14, 0, -1)]
+
+
+def edge_seconds(f, s):
+    """the seconds run around the edge of the screen, clockwise from the top left corner"""
+    for (x, y) in EDGE[:1 + s * 76 // 60]:
+        f.p(x, y)
+
+
+def game_frames(sprite_frames, y0, bob=True, trail=None, secs=False):
     """time in 4x7, a sprite crosses right to left erasing it, then the new
     time fades back in dot by dot (as game_time does)"""
     fr = []
     w = len(sprite_frames[0][0])
     for i in range(W + w + 2):
         f = Frame(); time_4x7(f, 4, 14, 5)
+        if secs:
+            edge_seconds(f, 59)
         x = W - i
         f.clear_from(x + w)
         f.sprite(x, y0 + (1 if bob and i % 4 >= 2 else 0), sprite_frames[(i // 2) % len(sprite_frames)])
@@ -198,7 +207,9 @@ def game_frames(sprite_frames, y0, bob=True, trail=None):
         for (x, y) in dots[k:k + 24]:
             shown.px[x][y] = target.px[x][y]
         f = Frame(); f.px = [col[:] for col in shown.px]; fr.append(f)
-    for _ in range(6):
+    for s in range(6):
+        if secs:
+            target = Frame(); time_4x7(target, 4, 14, 6); edge_seconds(target, 5 + s)
         fr.append(target)
     return fr
 
@@ -208,7 +219,7 @@ def invader_rows(spr):
 
 
 def game_time():
-    save("game_time", game_frames([invader_rows(s) for s in INVADER], 4, bob=False))
+    save("game_time", game_frames([invader_rows(s) for s in INVADER], 4, bob=False, secs=True))
 
 
 GAME_SPRITES = {
@@ -430,9 +441,9 @@ def snowman():
     fr = []
     flakes = new_flakes()
     for s in range(40):
-        f = Frame(); f.sprite(0, 0, SNOWMAN)
+        f = Frame(); f.sprite(2, 0, SNOWMAN)                     # centered
         for (a, b) in SNOWMAN_ARM[(s // 2) % 2]:
-            f.p(a, b)
+            f.p(2 + a, b)
         snow(f, flakes, s)
         fr.append(f)
     save("xmas_snowman", fr, 200)

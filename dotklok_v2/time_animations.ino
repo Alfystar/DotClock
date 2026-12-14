@@ -490,6 +490,7 @@ void game_time(){
   int falls;
   boolean big;
   static byte date_min=255; // v2.5: minute the calendar was last shown
+  byte sec_shown=255;        // v2.5: second drawn on the edge
   
   /* INIT DISPLAY */
  
@@ -593,6 +594,13 @@ void game_time(){
       time_prev = time_now;
 
     } // end if time_now.min != time_prev.min
+
+    // v2.5: the seconds run around the edge of the screen, as in basic_date_time
+    if( time_now.second() != sec_shown ){
+      sec_shown = time_now.second();
+      byte n = 1 + sec_shown * 76 / 60;
+      for(byte i=0; i<76; i++)  edge_dot(i, i < n);
+    }
 
     /* CHECK BUTTONS, return if necessary */  
     if( change_animation() )  return;

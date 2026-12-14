@@ -19,7 +19,7 @@ birthdays, which appear by themselves over any animation.
 |---|---|---|---|
 | 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The **seconds** are a line going around the digits: the first 30 s it grows left to right on the top row, the last 30 s it goes on right to left on the bottom row. At second 30 the **calendar** is shown for 4 s: weekday and day/month, after 2 s the year takes the place of the weekday (game_time and pong_time use the same calendar). |
 | 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | Day and month (`13|12`, a short vertical bar between them) above the time in 4x7 digits; every 10 s the year takes their place for 2 s. The seconds run around the edge of the screen, clockwise from the top left corner (76 dots in a minute). The date is set in the settings menu. |
-| 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). Once a minute, at second 30, the calendar for 3 s, as in big_time. |
+| 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. The seconds run around the edge of the screen, as in basic_date_time. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). Once a minute, at second 30, the calendar for 3 s, as in big_time. |
 | 4 | `pong_time` | ![pong_time](img/anim/pong_time.gif) | A game of pong plays itself. The scores are the time: every minute the left player misses (right score = minutes), every hour the right player misses (left score = hours, minutes back to 00). A dashed net in the middle. Once a minute, at second 30, the calendar for 3 s. |
 | 5 | `analog_dot_time` | ![analog_dot_time](img/anim/analog_dot_time.gif) | An analog clock with real hands (long = minutes, short = hours, to the minute), 12 hour dots around it, a dot for the seconds running just inside them, and the day (above) and month (below) on the right. |
 
@@ -30,7 +30,7 @@ Removed in v2.5 because they were hard to read or not immediate: `float_time`, `
 
 ![settings menu](img/anim/settings_menu.gif)
 
-Hold **B1 + B2 for 1 s**: year, month, day, hours, minutes, 12/24 h (`ORA`), summer time (`LEG`).
+Hold **B1 + B2 for 1 s**: year, month, day, hours, minutes, 12/24 h (`ORA`, English `HRS`), summer time (`LEG`, English `DST`).
 B1 next page, B2 previous, B3 / B4 change the value, B1 + B2 together save and exit. Details in the [README](../README.md#settings-menu).
 
 ### game_time sprites
@@ -47,7 +47,7 @@ They interrupt the current animation for about 10 s, then the animation starts a
 | when | period | how often | animations |
 |---|---|---|---|
 | Christmas | 1–30 December | every 5 min | Santa's sleigh (stars or moon), tree with the time, snowman, nativity |
-| New Year | 31 December – 1 January | every 5 min; the countdown always at 23:59:50 on the 31st | countdown, fireworks, "BUON 2027!" |
+| New Year | 31 December – 1 January | every 5 min; the countdown always at 23:59:50 on the 31st | countdown, fireworks, "BUON 2027!" ("HAPPY 2027!") |
 | Befana | 2–6 January | every 5 min | Befana on her broom |
 | Easter, Catholic and Orthodox | two weeks before Easter – Easter Monday | every 5 min | bunny, egg with the time |
 | Halloween | 25 October – 1 November | every 5 min | pumpkin and bat, ghost |
@@ -81,7 +81,7 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 | New Year | Befana |
 |---|---|
 | ![](img/anim/newyear.gif) | ![](img/anim/befana.gif) |
-| On 31 December at 23:59:50 a countdown in big digits, then fireworks and "BUON 2027!" (the new year). On the 31st and the 1st the fireworks also come back every 5 minutes. | The Befana flies across on her broom (pointed hat, nose, shawl, broom with bristles) leaving sparks behind. |
+| On 31 December at 23:59:50 a countdown in big digits, then fireworks and "BUON 2027!" (English "HAPPY 2027!", the new year). On the 31st and the 1st the fireworks also come back every 5 minutes. | The Befana flies across on her broom (pointed hat, nose, shawl, broom with bristles) leaving sparks behind. |
 
 ### Easter and Halloween
 
@@ -95,26 +95,29 @@ second 15 and 25 of the minute, away from the minute change and from the calenda
 ![birthday](img/anim/birthday.gif)
 
 The gift shakes, its lid is lifted and a heart rises out of the box, stopping one pixel above it. The heart beats
-(lub-dub, pause) while firecrackers pop at random on the two sides, then "AUGURI <NAME> <AGE> ANNI!" scrolls by, and at the
-end a cake with flickering candles. The age is computed from the birth year; with year 0 only "AUGURI <NAME>!".
+(lub-dub, pause) while firecrackers pop at random on the two sides, then "AUGURI <NAME> <AGE> ANNI!" (English "HAPPY BIRTHDAY <NAME> <AGE> YEARS!") scrolls by,
+and at the end a cake with flickering candles. The age is computed from the birth year; with year 0 only
+"AUGURI <NAME>!" ("HAPPY BIRTHDAY <NAME>!"). With 1 the singular: "1 ANNO", "1 YEAR".
 
 ### Wedding anniversary
 
 ![anniversary](img/anim/anniversary.gif)
 
-The same as the birthday, but a ring comes out of the gift and its stone sparkles; then "BUON ANNIVERSARIO <N> ANNI!".
+The same as the birthday, but a ring comes out of the gift and its stone sparkles; then "BUON ANNIVERSARIO <NAME> <N> ANNI!"
+(English "HAPPY ANNIVERSARY <NAME> <N> YEARS!"; the name can be empty).
 
 ### First kiss
 
 ![first_kiss](img/anim/first_kiss.gif)
 
-The same again: a tulip comes out as a bud and opens, then "<N> ANNI DAL PRIMO BACIO!".
+The same again: a tulip comes out as a bud and opens, then "<N> ANNI DAL PRIMO BACIO!"
+(English "<N> YEARS SINCE OUR FIRST KISS!"; with year 0 "PRIMO BACIO!", "OUR FIRST KISS!").
 
 ### Name day
 
 ![nameday](img/anim/nameday.gif)
 
-Two balloons come out of the gift and bob, then "BUON ONOMASTICO <NAME>!".
+Two balloons come out of the gift and bob, then "BUON ONOMASTICO <NAME>!" (English "HAPPY NAME DAY <NAME>!").
 
 ### Your own dates
 
@@ -133,6 +136,23 @@ const Birthday birthdays[] PROGMEM = {
   { 19,  3,    0, NAMEDAY,  "MARIO" },
 };
 ```
+
+## Texts and languages
+
+The previews are in Italian, the default. Every text is in `dotklok_v2/lang.h`; `#define LANGUAGE` in `my_data.h`
+chooses the language.
+
+| where | Italian (`LANG_IT`) | English (`LANG_EN`) |
+|---|---|---|
+| calendar, weekdays | DOM LUN MAR MER GIO VEN SAB | SUN MON TUE WED THU FRI SAT |
+| settings, 12/24 h page | ORA | HRS |
+| settings, summer time page | LEG: SI / NO | DST: ON / OFF |
+| New Year | BUON 2027! | HAPPY 2027! |
+| birthday | AUGURI MARIO 36 ANNI! | HAPPY BIRTHDAY MARIO 36 YEARS! |
+| wedding anniversary | BUON ANNIVERSARIO ROSSI 6 ANNI! | HAPPY ANNIVERSARY ROSSI 6 YEARS! |
+| first kiss | 16 ANNI DAL PRIMO BACIO! | 16 YEARS SINCE OUR FIRST KISS! |
+| name day | BUON ONOMASTICO MARIO! | HAPPY NAME DAY MARIO! |
+| one year | 1 ANNO | 1 YEAR |
 
 ## How the clock knows the dates
 

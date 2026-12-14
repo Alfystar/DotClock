@@ -24,21 +24,22 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
   any button stops them:
   - Christmas (1–30 December): Santa's sleigh in the falling snow, in a starry sky or in front of the moon, tree with twinkling lights
     and the time, nativity under a lean-to with the comet crossing the sky;
-  - New Year (31 December, 1 January): fireworks and "BUON <year>!"; on the 31st at 23:59:50 a countdown;
+  - New Year (31 December, 1 January): fireworks and "BUON <year>!" ("HAPPY <year>!"); on the 31st at 23:59:50 a countdown;
   - Befana (2–6 January);
   - Easter, Catholic and Orthodox (both computed), from two weeks before Easter to Easter Monday: bunny, egg with the time;
   - Halloween (25 October – 1 November): pumpkin and bat, ghost.
 - **Birthdays**: table `birthdays[]` in `dotklok_v2.ino` (day, month, year, name). On the day, every 5 minutes: a gift
-  whose lid is lifted, a beating heart with firecrackers on the sides, "AUGURI <NAME> <AGE> ANNI!", a cake.
-- **Wedding anniversaries** in the same table (`WEDDING`): a ring comes out of the gift, "BUON ANNIVERSARIO <N> ANNI!".
-  **First kiss** (`KISS`): a tulip opens, "<N> ANNI DAL PRIMO BACIO!". **Name days** (`NAMEDAY`): two balloons,
-  "BUON ONOMASTICO <NAME>!".
+  whose lid is lifted, a beating heart with firecrackers on the sides, "AUGURI <NAME> <AGE> ANNI!" ("HAPPY BIRTHDAY <NAME> <AGE> YEARS!"), a cake.
+- **Wedding anniversaries** in the same table (`WEDDING`): a ring comes out of the gift, "BUON ANNIVERSARIO <N> ANNI!" ("HAPPY ANNIVERSARY ...").
+  **First kiss** (`KISS`): a tulip opens, "<N> ANNI DAL PRIMO BACIO!" ("<N> YEARS SINCE OUR FIRST KISS!"). **Name days** (`NAMEDAY`): two balloons,
+  "BUON ONOMASTICO <NAME>!" ("HAPPY NAME DAY <NAME>!").
 - The dates and the language are in `my_data.h` (not in git); without it the anonymous `my_data_example.h` is used
   (`__has_include`).
 - **Languages**: every text on the display is in `lang.h`, Italian (`LANG_IT`, default) and English (`LANG_EN`);
   `#define LANGUAGE` in `my_data.h` chooses. "1 ANNO" / "1 YEAR" in the singular.
 - The debug build (`DEBUG_BUILD 1`) leaves out the holiday and birthday animations to make room for the debug code.
-- Christmas: a **snowman** waving under the snow.
+- Christmas: a **snowman** waving under the snow, in the middle of the screen.
+- **game_time**: the seconds run around the edge of the screen, as in basic_date_time.
 - The calendar (big_time, game_time, pong_time) shows the year in place of the weekday after 2 s (4 s in all).
 - The reset diagnostics (B3+B4 screen, serial log, heartbeat, stack canary) are built only with `DEBUG_BUILD 1`.
   The normal build keeps only "power-on or restart?" (the version is shown only after a power-on) and has no serial

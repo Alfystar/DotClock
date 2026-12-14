@@ -85,8 +85,8 @@ makes it too big, hide something else from it (`#if !DEBUG_BUILD`). The normal b
 
 | build | flash | free |
 |---|---|---|
-| normal (`DEBUG_BUILD 0`) | 27214 B (88 %) | 3506 B |
-| debug (`DEBUG_BUILD 1`) | 23742 B (77 %) | 6978 B |
+| normal (`DEBUG_BUILD 0`) | 27302 B (88 %) | 3418 B |
+| debug (`DEBUG_BUILD 1`) | 23846 B (77 %) | 6874 B |
 
 ## Serial / programming connector (HDR1)
 
@@ -158,12 +158,12 @@ Hold **B1 + B2 for 1 s**. Seven pages, shown by the dots on the bottom row; the 
 |---|---|---|
 | 1 year · 2 month · 3 day | `13/12` and `2026` below | the edited field blinks |
 | 4 hours · 5 minutes | `14:05` | |
-| 6 `ORA` | `24` or `12` | 12/24 h format |
-| 7 `LEG` | `SI` or `NO` | summer time (EU rule) |
+| 6 `ORA` (English: `HRS`) | `24` or `12` | 12/24 h format |
+| 7 `LEG` (English: `DST`) | `SI` or `NO` (English: `ON` or `OFF`) | summer time (EU rule) |
 
 **B1** next page, **B2** previous page, **B3 / B4** −/+ (hold to repeat), **B1 + B2 together**: save and exit.
 
-The DS1307 always keeps standard time; with `LEG = SI` the clock adds one hour from the last Sunday of March
+The DS1307 always keeps standard time; with `LEG = SI` (`DST = ON`) the clock adds one hour from the last Sunday of March
 to the last Sunday of October by itself. The 12/24 h and summer-time settings are kept in the DS1307 battery-backed RAM,
 so they survive power loss and a replaced microcontroller.
 
