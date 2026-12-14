@@ -18,7 +18,7 @@ birthdays, which appear by themselves over any animation.
 | # | animation | preview | what it shows |
 |---|---|---|---|
 | 1 | `big_time` | ![big_time](img/anim/big_time.gif) | The time in big 5x12 digits. The **seconds** are a line going around the digits: the first 30 s it grows left to right on the top row, the last 30 s it goes on right to left on the bottom row. At second 30 the **calendar** (weekday and day/month) is shown for 3 s. |
-| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | The date on one row (`13|12|26`, a short vertical bar between the numbers), the time in 4x7 digits and the seconds line (left to right under the date, then right to left on the bottom row). The date is set in the settings menu. |
+| 2 | `basic_date_time` | ![basic_date_time](img/anim/basic_date_time.gif) | Day and month (`13|12`, a short vertical bar between them) above the time in 4x7 digits; every 10 s the year takes their place for 2 s. The seconds run around the edge of the screen, clockwise from the top left corner (76 dots in a minute). The date is set in the settings menu. |
 | 3 | `game_time` | ![game_time](img/anim/game_time.gif) | Every minute a sprite crosses the screen and eats the time, then the new time fades in dot by dot. Space invaders, tetris and pac-man; during holidays the sprite matches the holiday (see below). Once a minute, at second 30, the calendar for 3 s, as in big_time. |
 | 4 | `pong_time` | ![pong_time](img/anim/pong_time.gif) | A game of pong plays itself. The scores are the time: every minute the left player misses (right score = minutes), every hour the right player misses (left score = hours, minutes back to 00). A dashed net in the middle. Once a minute, at second 30, the calendar for 3 s. |
 | 5 | `analog_dot_time` | ![analog_dot_time](img/anim/analog_dot_time.gif) | An analog clock with real hands (long = minutes, short = hours, to the minute), 12 hour dots around it, a dot for the seconds running just inside them, and the day (above) and month (below) on the right. |
@@ -53,6 +53,7 @@ They interrupt the current animation for about 10 s, then the animation starts a
 | Halloween | 25 October – 1 November | every 5 min | pumpkin and bat, ghost |
 | birthday | the whole day | every 5 min | gift, heart, wishes, cake |
 | wedding anniversary | the whole day | every 5 min | gift, ring, wishes, cake |
+| first kiss | the whole day | every 5 min | gift, lips, wishes, cake |
 
 How long they last (about): Santa 8 s, tree 10 s, nativity 7 s, New Year 10 s (with the countdown 22 s), Befana 7 s,
 bunny 8 s, egg 10 s, pumpkin 9 s, ghost 10 s, birthday 22 s (gift 8 s, wishes 10 s, cake 4 s). In game_time a holiday
@@ -97,6 +98,12 @@ end a cake with flickering candles. The age is computed from the birth year; wit
 
 The same as the birthday, but a ring comes out of the gift and its stone sparkles; then "BUON ANNIVERSARIO <N> ANNI!".
 
+### First kiss
+
+![first_kiss](img/anim/first_kiss.gif)
+
+The same again, with lips that kiss (open, puckered, pause) and "<N> ANNI DAL PRIMO BACIO!".
+
 Birthdays and anniversaries are a table in flash (`dotklok_v2.ino`), easy to extend (names in capitals, at most
 11 characters; year 0 = unknown, the years are not shown):
 
@@ -106,6 +113,7 @@ const Birthday birthdays[] PROGMEM = {
   { 20,  5, 1990, BIRTHDAY, "MARIA" },
   { 10,  6, 2020, WEDDING,  "" },          // civil wedding
   { 10,  6, 2020, WEDDING,  "" },          // religious wedding
+  {  1,  3, 2010, KISS,     "" },          // first kiss
 };
 ```
 

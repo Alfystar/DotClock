@@ -11,7 +11,8 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
   4 pong_time, 5 analog_dot_time.
 - **big_time**: the seconds as a line going around the digits: the first 30 s it grows left to right on the top row,
   the last 30 s it goes on right to left on the bottom row (x 1–22; the 12 h AM/PM dots keep the corners).
-- **basic_date_time** redrawn: `dd|mm|yy` on the top row (a 3-pixel vertical bar between the numbers), the time in 4x7 digits, the same seconds line (under the date, then on the bottom row). The month/day setting
+- **basic_date_time** redrawn: `dd|mm` (a 3-pixel vertical bar between them) above the time in 4x7 digits; every 10 s the year
+  replaces it for 2 s. The seconds run around the edge of the screen (76 dots in a minute, clockwise). The month/day setting
   with B1/B2 + B3/B4 is gone: the date is set in the settings menu.
 - **game_time** and **pong_time**: the calendar (weekday, day/month) for 3 s once a minute, at second 30.
 - **game_time**: during a holiday the time is eaten by a themed sprite (Santa's sleigh, the same as the Christmas animation, rocket, Befana, bunny, ghost or bat, cake).
@@ -30,6 +31,10 @@ All of them, with animated previews, in [docs/ANIMATIONS.md](docs/ANIMATIONS.md)
 - **Birthdays**: table `birthdays[]` in `dotklok_v2.ino` (day, month, year, name). On the day, every 5 minutes: a gift
   whose lid is lifted, a beating heart with firecrackers on the sides, "AUGURI <NAME> <AGE> ANNI!", a cake.
 - **Wedding anniversaries** in the same table (`WEDDING`): a ring comes out of the gift, "BUON ANNIVERSARIO <N> ANNI!".
+  **First kiss** (`KISS`): lips that kiss, "<N> ANNI DAL PRIMO BACIO!".
+- The reset diagnostics (B3+B4 screen, serial log, heartbeat, stack canary) are built only with `DEBUG_BUILD 1`.
+  The normal build keeps only "power-on or restart?" (the version is shown only after a power-on) and has no serial
+  output: 26390 B of flash instead of 29818 B, 843 B of RAM instead of 1043 B.
 - `DEBUG_BUILD` (default 0): the debug mode (B4 at power-up, debug prints, screen test) is built only when it is 1;
   otherwise `DEBUG` is a constant false and the compiler leaves that code out (~400 B of flash).
 - Flash freed by factoring: big_time's four digit-scrolling copies are one loop (`big_slots()`), its hour/minute

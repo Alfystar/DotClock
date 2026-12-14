@@ -161,11 +161,15 @@ def basic_date_time():
     fr = []
     for s in range(0, 60, 2):
         f = Frame()
-        two(f, f.d35, 0, 0, 13, 3); f.cols(6, 0, BAR5, 5)
-        two(f, f.d35, 9, 0, 12, 3); f.cols(15, 0, BAR5, 5)
-        two(f, f.d35, 18, 0, 26, 3)
-        time_4x7(f, 7, 14, 5)
-        seconds_bar(f, s, 0, W, 5, 15)
+        if s % 10 >= 8:                                  # every 10 s the year, for 2 s
+            for k, d in enumerate([2, 0, 2, 6]): f.d35(5 + 4 * k, 2, d)
+        else:
+            two(f, f.d35, 5, 2, 13, 3); f.cols(11, 2, BAR5, 5); two(f, f.d35, 14, 2, 12, 3)
+        time_4x7(f, 8, 14, 5)
+        edge = [(x, 0) for x in range(24)] + [(23, y) for y in range(1, 15)] + \
+               [(x, 15) for x in range(23, -1, -1)] + [(0, y) for y in range(14, 0, -1)]
+        for (x, y) in edge[:1 + s * 76 // 60]:           # the seconds run around the edge
+            f.p(x, y)
         fr.append(f)
     save("basic_date_time", fr)
 
@@ -589,8 +593,10 @@ def cake(f, flicker):
 
 
 HEART_M = ['.#.#.', '#####', '#####', '.###.', '..#..']
-RING = [['..###..', '.#.#.#.', '#.....#', '#.....#', '.#...#.', '..###..'],      # the stone, the round band
-        ['#.###.#', '.#.#.#.', '#.....#', '#.....#', '.#...#.', '..###..']]      # the stone sparkles
+RING = [['..###..', '...#...', '.##.##.', '#.....#', '.#...#.', '..###..'],      # the stone, the band
+        ['.#.#.#.', '..###..', '.##.##.', '#.....#', '.#...#.', '..###..']]      # the stone sparkles
+LIPS = ['.##.##.', '#######', '#.....#', '.#####.', '..###..']                  # first kiss
+LIPS_KISS = ['.#.#.', '#####', '#.#.#', '.###.']                                 # puckered
 BEAT = 'LMLMMM'                     # the heart beats: lub-dub, pause
 
 
@@ -612,9 +618,9 @@ def side_bursts(f, k, c):
             burst(f, c[b][0], c[b][1], phase * 4 / 8 * 0.9)
 
 
-def birthday(wedding=False):
+def birthday(wedding=False, kiss=False):
     fr = []
-    item = RING[0] if wedding else HEART
+    item = RING[0] if wedding else LIPS if kiss else HEART
     for s in range(12):                                   # the gift shakes
         f = Frame(); x = 6 + ((s % 2) * 2 - 1 if s > 5 else 0)
         f.sprite(x, 6, GIFT[:3]); f.sprite(x, 9, GIFT[3:]); fr.append(f)
@@ -625,6 +631,11 @@ def birthday(wedding=False):
         f = Frame()
         if wedding:
             gift_open(f, 2, RING[0] if k % 6 < 3 else RING[1])      # the stone sparkles
+        elif kiss:                                               # smack, smack, pause
+            if BEAT[k % 6] == 'L':
+                gift_open(f, 2, LIPS)
+            else:
+                gift_open(f, None); f.sprite(9, 3, LIPS_KISS)
         elif BEAT[k % 6] == 'L':
             gift_open(f, 2)
         else:
@@ -632,14 +643,19 @@ def birthday(wedding=False):
         f.sprite(6, -2, GIFT[:3])
         side_bursts(f, k, c)
         fr.append(f)
-    fr += scroll_frames("BUON ANNIVERSARIO ROSSI 6 ANNI!" if wedding else "AUGURI MARIO 36 ANNI!")
+    fr += scroll_frames("BUON ANNIVERSARIO ROSSI 6 ANNI!" if wedding else "16 ANNI DAL PRIMO BACIO!" if kiss
+                        else "AUGURI MARIO 36 ANNI!")
     for _ in range(26):                                   # then the cake
         f = Frame(); cake(f, lambda: rnd.random() < 0.7); fr.append(f)
-    save("anniversary" if wedding else "birthday", fr)
+    save("anniversary" if wedding else "first_kiss" if kiss else "birthday", fr)
 
 
 def anniversary():
     birthday(wedding=True)
+
+
+def first_kiss():
+    birthday(kiss=True)
 
 
 def c_sprite(name, rows):
@@ -657,7 +673,7 @@ def c_points(name, pts):
 def write_header(path):
     g = GAME_SPRITES
     sprites = [("SPR_SANTA", SANTA), ("SPR_DEER0", DEER[0]), ("SPR_DEER1", DEER[1]), ("SPR_STAR7A", STAR7[0]), ("SPR_STAR7B", STAR7[1]), ("SPR_TREE", TREE), ("SPR_BEFANA", BEFANA),
-               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M), ("SPR_RING0", RING[0]), ("SPR_RING1", RING[1]),
+               ("SPR_GIFT_LID", GIFT[:3]), ("SPR_GIFT_BOX", GIFT[3:]), ("SPR_HEART", HEART), ("SPR_HEART_M", HEART_M), ("SPR_RING0", RING[0]), ("SPR_RING1", RING[1]), ("SPR_LIPS", LIPS), ("SPR_LIPS_KISS", LIPS_KISS),
                ("SPR_BUNNY0", BUNNY[0]), ("SPR_BUNNY1", BUNNY[1]), ("SPR_EGG", EGG),
                ("SPR_PUMPKIN", PUMPKIN), ("SPR_GHOST_BIG0", GHOST_BIG[0]), ("SPR_GHOST_BIG1", GHOST_BIG[1]),
                ("SPR_JOSEPH", JOSEPH), ("SPR_MARY", MARY), ("SPR_MANGER", MANGER)]
@@ -681,6 +697,6 @@ if __name__ == "__main__":
         sys.exit(0)
     os.makedirs(OUT, exist_ok=True)
     for fn in (big_time, basic_date_time, game_time, game_themes, pong_time, analog_dot_time, settings_menu,
-               santa_stars, santa_moon, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary):
+               santa_stars, santa_moon, tree, nativity, new_year, befana, easter_bunny, easter_egg, pumpkin, ghost, birthday, anniversary, first_kiss):
         fn()
     print("GIFs written to", OUT)

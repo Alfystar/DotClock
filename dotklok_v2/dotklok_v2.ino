@@ -55,21 +55,25 @@ char REV[]="2.5";
 #include "sprites.h"
 
 /*** BIRTHDAYS AND ANNIVERSARIES (v2.5) ***
- * On these days, every 5 minutes: a gift opens, a heart (birthday) or a ring
- * (wedding anniversary) comes out, then the wishes scroll by and a cake:
+ * On these days, every 5 minutes: a gift opens, a heart (birthday), a ring
+ * (wedding anniversary) or lips (first kiss) come out, then the wishes scroll
+ * by and a cake:
  *   BIRTHDAY:  "AUGURI <NAME> <N> ANNI!"
  *   WEDDING:   "BUON ANNIVERSARIO <NAME> <N> ANNI!" (the name can be empty)
+ *   KISS:      "<N> ANNI DAL PRIMO BACIO!" (the name is not used)
  * Name in capitals (A-Z, space), at most 11 characters.
  * Year = birth or wedding year; 0 = unknown, the years are not shown.
  */
 #define BIRTHDAY 0
 #define WEDDING  1
+#define KISS     2
 struct Birthday { uint8_t day, month; uint16_t year; uint8_t kind; char name[12]; };
 const Birthday birthdays[] PROGMEM = {
   { 10,  1, 1990, BIRTHDAY, "MARIO" },
   { 20,  5, 1990, BIRTHDAY, "MARIA" },
   { 10,  6, 2020, WEDDING,  "" },          // civil wedding
   { 10,  6, 2020, WEDDING,  "" },          // religious wedding
+  {  1,  3, 2010, KISS,     "" },          // first kiss
 };
 #define N_BIRTHDAYS (sizeof(birthdays) / sizeof(birthdays[0]))
 byte special_pending = 0;   // holiday animation to show (specials.ino), run by loop()
@@ -95,13 +99,15 @@ byte hol_bday = 0;          // birthdays[] index of today's birthday
  *   previous run ever had (0 = stack overflow).
  */
 #define DIAG_MAGIC    0xD07C2000UL
-#define STACK_CANARY  0xC5
 #define DIAG_HOLD_MS  1000  // hold B3+B4 this long to open the diagnostics screen
 #define SET_HOLD_MS   1000  // hold B1+B2 this long to open the settings menu
-#define DIAG_MIN_CANARIES 64  // random power-on RAM has ~3 of them in 700 bytes
-
 #define BOOT_COLD     1  // power was lost (or first power-on)
 #define BOOT_WARM     2  // MCU restarted with power on
+
+#if DEBUG_BUILD
+#define STACK_CANARY  0xC5
+#define DIAG_MIN_CANARIES 64  // random power-on RAM has ~3 of them in 700 bytes
+
 #define BOOT_CORRUPT  3  // MCU restarted with power on, diag variables overwritten (stack overflow?)
 
 extern uint8_t __heap_start;  // end of .bss/.noinit: start of free RAM (no malloc used)
@@ -181,6 +187,19 @@ void diag_boot()
   }
   stack_paint();
 }
+
+#else
+// v2.5, normal build: no reset diagnostics, only "power-on or restart with
+// power on?", to show the version only after a power-on
+uint32_t diag_magic __attribute__((section(".noinit")));
+byte     diag_boot_type = BOOT_COLD;
+
+void diag_boot()
+{
+  if (diag_magic == DIAG_MAGIC)  diag_boot_type = BOOT_WARM;
+  else                           diag_magic = DIAG_MAGIC;
+}
+#endif
 
 #define X_MAX 23          // horizontal display size in pixels (number of screens*24 -1) 23 or 47 or 71
 #define Y_MAX 15          // vertical display size in pixels
@@ -448,7 +467,9 @@ void clear_display_buffer()
 // updates the animation number
 boolean change_animation(){
 
+#if DEBUG_BUILD
     diag_heartbeat(); // every animation loop passes through here
+#endif
 
     // v2.5: a holiday/birthday animation is due: the animation returns and
     // loop() shows it
@@ -479,6 +500,7 @@ boolean change_animation(){
     if (now) {
       held |= now;
       if (b1.isPressed() || b2.isPressed()) cancel = true;
+#if DEBUG_BUILD
       if (now == 3 && !cancel) {
         if (!combo_t0) combo_t0 = millis() | 1;
         else if (millis() - combo_t0 >= DIAG_HOLD_MS) {
@@ -489,6 +511,7 @@ boolean change_animation(){
         }
       }
       else combo_t0 = 0;
+#endif
       return false;
     }
     // all released
@@ -1097,6 +1120,7 @@ void settings_menu()
   ht1632_clear();
 }
 
+#if DEBUG_BUILD
 // diagnostics screen about the last boot, opened by holding B3+B4 for 1 s
 // (see change_animation) and closed by pressing any of B1-B4
 //   row 1:  T RRR   T   = boot type: 1 cold (power lost), 2 warm, 3 warm + diag data overwritten
@@ -1179,6 +1203,7 @@ void diag_print()
     Serial.print(F(" bytes, animation=")); Serial.println(diag_anim);
   }
 }
+#endif
 
 /***********************************************************************
  * traditional Arduino sketch functions: 
@@ -1206,11 +1231,13 @@ void setup()
   if(!digitalRead(7))  DEBUG=true;
 #endif
   
+#if DEBUG_BUILD
   Serial.begin(57600);
   Serial.print(F("DOTKLOK ")); Serial.println(REV);
   diag_print();
   // v2: the serial port stays open, a heartbeat line is printed every minute
   if(DEBUG)  Serial.println(F("DEBUG true"));
+#endif
 
   // display screen setup, software version display, (and test)
   ht1632_setup();
@@ -1218,7 +1245,7 @@ void setup()
   if (diag_boot_type == BOOT_COLD) {
     // normal power-on: show the version for a second.
     // After a restart with power on, go straight back to the clock:
-    // the diagnostics are kept and shown by holding B3+B4 for 1 s.
+    // (debug build: the diagnostics are shown by holding B3+B4 for 1 s)
     putchar_3x5(7, 5, REV[0]);
     putchar_3x5(13, 5, REV[2]);
     plot(11, 9, 1);
@@ -1241,7 +1268,9 @@ void setup()
   if (!RTC.isrunning()) {
     // the DS1307 oscillator was stopped: it lost power with no (or a flat)
     // backup battery, so time, date and settings are gone
+#if DEBUG_BUILD
     Serial.println(F("RTC was stopped (backup battery?): time set to compile time"));
+#endif
     // following line sets the RTC to the date & time this sketch was compiled
     RTC.adjust(DateTime(__DATE__, __TIME__));
   }
@@ -1275,12 +1304,16 @@ void loop()
     special_show(what);
   }
 
+#if DEBUG_BUILD
   diag_anim = animation; // remembered across a warm reset
+#endif
 
+#if DEBUG_BUILD
   if(DEBUG) {
     Serial.print(F("loop / animation: ")); Serial.print(animation);
     Serial.print(F("  min free stack so far: ")); Serial.println(stack_untouched());
   }
+#endif
 
   // run the clock animation
   switch(animation) {

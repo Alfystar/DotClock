@@ -104,7 +104,7 @@ Serial speed: **57600 baud**.
 |---|---|---|
 | B1 | D6 | hold + B3/B4: set hours (big_time); B1+B2 held 1 s: settings menu |
 | B2 | D5 | hold + B3/B4: set minutes |
-| B3 | D8 | previous animation (on release); B3+B4 held 1 s: diagnostics screen |
+| B3 | D8 | previous animation (on release); B3+B4 held 1 s: diagnostics screen (only if built with `DEBUG_BUILD 1`) |
 | B4 | D7 | next animation (on release); held at power-up: DEBUG mode (only if built with `DEBUG_BUILD 1`) |
 | B5 (slide switch, back) | D4 | **midnight random**: when on, at midnight the clock switches to a random animation |
 

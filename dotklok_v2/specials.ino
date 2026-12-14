@@ -502,6 +502,16 @@ void fb_gift_open(int heart_y, const uint16_t *heart)
   fb_bmp(6, 9, SPR_GIFT_BOX);
 }
 
+// writes v (0-255) in decimal, returns the number of characters
+byte put_num(char *s, byte v)
+{
+  byte n = 0;
+  if (v >= 100) s[n++] = '0' + v / 100;
+  if (v >= 10)  s[n++] = '0' + v / 10 % 10;
+  s[n++] = '0' + v % 10;
+  return n;
+}
+
 boolean sp_birthday(const DateTime& t)
 {
   // the gift shakes
@@ -514,8 +524,9 @@ boolean sp_birthday(const DateTime& t)
   }
   // the lid is lifted, the heart (or the ring) rises out of the box
   // and stops 1 pixel above it, below the lid
-  boolean wedding = pgm_read_byte_near(&birthdays[hol_bday].kind) == WEDDING;
-  const uint16_t *item = wedding ? SPR_RING0 : SPR_HEART;
+  byte kind = pgm_read_byte_near(&birthdays[hol_bday].kind);
+  boolean wedding = kind == WEDDING, kiss = kind == KISS;
+  const uint16_t *item = wedding ? SPR_RING0 : kiss ? SPR_LIPS : SPR_HEART;
   for (byte k = 0; k <= 8; k++) {
     fb_clear();
     fb_gift_open(10 - k, item);
@@ -528,31 +539,37 @@ boolean sp_birthday(const DateTime& t)
     fb_clear();
     byte big = (k % 6 == 0 || k % 6 == 2);     // the heart beats: lub-dub, pause
     if (wedding)  fb_gift_open(2, (k % 6 < 3) ? SPR_RING0 : SPR_RING1);
-    else          fb_gift_open(big ? 2 : 16, SPR_HEART);
-    if (!wedding && !big)  fb_bmp(9, 3, SPR_HEART_M);
+    else          fb_gift_open(big ? 2 : 16, item);          // heart or lips...
+    if (!wedding && !big)  fb_bmp(9, 3, kiss ? SPR_LIPS_KISS : SPR_HEART_M);   // ...beating / kissing
     fb_bmp(6, -2, SPR_GIFT_LID);
     fb_side_bursts(k, cx, cy);
     if (sp_frame(130))  return true;
   }
-  // the wishes: AUGURI <NAME> <AGE> ANNI! / BUON ANNIVERSARIO <NAME> <N> ANNI!
-  char s[44];
-  strcpy_P(s, wedding ? PSTR("BUON ANNIVERSARIO ") : PSTR("AUGURI "));
-  byte n = strlen(s);
-  for (byte i = 0; i < sizeof(birthdays[0].name) - 1; i++, n++) {
-    s[n] = pgm_read_byte_near(&birthdays[hol_bday].name[i]);
-    if (!s[n]) break;
-  }
-  if (s[n - 1] == ' ')  n--;                  // empty name
+  // the wishes: AUGURI <NAME> <N> ANNI! / BUON ANNIVERSARIO <NAME> <N> ANNI! /
+  // <N> ANNI DAL PRIMO BACIO!
   uint16_t born = pgm_read_word_near(&birthdays[hol_bday].year);
-  if (born && born < t.year()) {
-    byte age = t.year() - born;
-    s[n++] = ' ';
-    if (age >= 100) s[n++] = '0' + age / 100;
-    if (age >= 10)  s[n++] = '0' + age / 10 % 10;
-    s[n++] = '0' + age % 10;
-    strcpy_P(s + n, PSTR(" ANNI!"));
+  byte years = (born && born < t.year()) ? t.year() - born : 0;
+  char s[44];
+  byte n = 0;
+  if (kiss) {
+    if (years) { n = put_num(s, years);  strcpy_P(s + n, PSTR(" ANNI DAL PRIMO BACIO!")); }
+    else         strcpy_P(s, PSTR("PRIMO BACIO!"));
   }
-  else strcpy_P(s + n, PSTR("!"));
+  else {
+    strcpy_P(s, wedding ? PSTR("BUON ANNIVERSARIO ") : PSTR("AUGURI "));
+    n = strlen(s);
+    for (byte i = 0; i < sizeof(birthdays[0].name) - 1; i++, n++) {
+      s[n] = pgm_read_byte_near(&birthdays[hol_bday].name[i]);
+      if (!s[n]) break;
+    }
+    if (s[n - 1] == ' ')  n--;                // empty name
+    if (years) {
+      s[n++] = ' ';
+      n += put_num(s + n, years);
+      strcpy_P(s + n, PSTR(" ANNI!"));
+    }
+    else strcpy_P(s + n, PSTR("!"));
+  }
   if (sp_scroll(s))  return true;
   // and the cake
   for (byte k = 0; k < 30; k++) {

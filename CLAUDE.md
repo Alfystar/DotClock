@@ -60,7 +60,8 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 |----------|---------|-------------|---------------------|
 | 1.5.1    | 25880 B | 1497 B      | 551 B               |
 | v2.0     | 29074 B | 1122 B      | 926 B               |
-| v2.5     | 29190 B | 1042 B      | 1006 B              |
+| v2.5     | 26390 B | 843 B       | 1205 B              |
+| v2.5 DEBUG_BUILD 1 | 29818 B | 1043 B | 1005 B   |
 
 ## Architettura del firmware
 
@@ -81,7 +82,7 @@ Memoria misurata con l'LTO attivo (ATmega328P: 2048 B di RAM, 30720 B di flash):
 - Font in PROGMEM: `fonts.h` (3x5, 4x7, 5x12, sprite) e `font.h` della libreria ht1632 (5x7 ASCII, per scroll_text).
   `putchar_3x5()` e simili accettano '0'–'9' oppure l'indice grezzo 0–10: **le lettere non esistono** in questi font.
 - Pulsanti: B1=D6, B2=D5, B3=D8, B4=D7, B5=D4 (interruttore a slitta "midnight random"). Pull-up interni, attivi bassi.
-  B3/B4 cambiano animazione al rilascio. B3+B4 tenuti 1 s = diagnostica, B1+B2 tenuti 1 s = menu impostazioni
+  B3/B4 cambiano animazione al rilascio. B3+B4 tenuti 1 s = diagnostica (solo con `DEBUG_BUILD 1`), B1+B2 tenuti 1 s = menu impostazioni
   (`settings_menu()`: anno, mese, giorno, ore, minuti, 12/24, ora legale; B1/B2 pagine, B3/B4 valore, B1+B2 insieme = salva ed esce).
   Entrambe le combinazioni si intercettano in `change_animation()`.
 - Nelle animazioni niente `delay()`: si usa `if( anim_wait(ms) ) return;`, che fa polling di `change_animation()` finché non è
@@ -114,7 +115,8 @@ CR1220 mantiene l'ora nel DS1307, quindi dopo il reboot l'ora risulta giusta. Il
 FTDI (HDR1): se il modulo FTDI resta collegato al PC, qualunque apertura della porta resetta la scheda. JP1 chiuso = niente 7805
 (serve un alimentatore da 5 V stabilizzati).
 
-Cosa fa la v2 per capirlo (`dotklok_v2.ino`, sezione RESET DIAGNOSTICS):
+Cosa fa la v2 per capirlo (`dotklok_v2.ino`, sezione RESET DIAGNOSTICS). **Dalla v2.5 è tutto compilato solo con `DEBUG_BUILD 1`**
+(diagnostica, seriale, heartbeat); la build normale distingue solo accensione/riavvio per mostrare la versione:
 - `diag_capture()` sta in `.init0` e salva MCUSR, r2, TCCR0B e DDRB prima del runtime C. Lo sketch imposta TCCR0B (timer0) e DDRB
   (pin 9-11 del display), e solo un reset hardware vero li azzera: se all'avvio sono ancora impostati, il programma è saltato a 0x0000 = **crash**.
 - Le variabili in `.noinit` sopravvivono finché c'è alimentazione: dal magic si distingue un avvio cold da uno warm.
@@ -158,7 +160,7 @@ Prove sulla scheda (2026-12-12, alimentazione USB dal modulo FT232RL):
 ## Bug noti non ancora corretti (v2)
 
 - Ora legale: l'ultima domenica di marzo con LEG=SI le 02:xx locali non esistono; impostare un'ora 02:xx dà 03:xx. Il menu non ha timeout.
-- **Flash al 95 % (v2.5, ~1,5 KB liberi)**: ogni aggiunta va compensata. `DEBUG_BUILD 0` (default) toglie la modalità DEBUG dal compilato; con 1 potrebbe non starci più tutto.
+- Flash v2.5: 85 % (~4,3 KB liberi) con `DEBUG_BUILD 0`; con `DEBUG_BUILD 1` 97 % (~900 B liberi): controllare che entri ancora.
 - `display[24][16]` globale (384 B) si potrebbe ridurre a bitmap (48 B).
 - `bufchar_4x7` scrive in `display[][]` senza controllare i limiti.
 

@@ -129,17 +129,25 @@ void big_time(){
 } // end big_time()
 
 // basic_date_time
-// v2.5: the date on the top row (dd|mm|yy, 3x5), the time in 4x7 below and
-// a seconds bar on the bottom row. The date is set in the settings menu.
+// v2.5: day|month in 3x5 above the time in 4x7; every 10 s the year takes
+// the place of day|month for 2 s. The seconds run around the edge of the
+// screen (76 dots in a minute, clockwise from the top left corner).
+// The date is set in the settings menu.
+
+// the i-th dot of the screen edge, clockwise from the top left corner
+void edge_dot(byte i, byte on){
+  if(i < 24)       plot(i, 0, on);                 // top, left to right
+  else if(i < 38)  plot(X_MAX, i - 23, on);        // right side, going down
+  else if(i < 62)  plot(61 - i, Y_MAX, on);        // bottom, right to left
+  else             plot(0, 76 - i, on);            // left side, going up
+}
+
 void basic_date_time(){
 
   boolean power_up=true;
 
   ht1632_clear();
-
-  // separators (a 3-pixel bar between the numbers) and colon
-  for(byte y=1; y<=3; y++){ plot(7,y,1); plot(16,y,1); }
-  plot(11,9,1); plot(11,11,1);
+  plot(11,10,1); plot(11,12,1); // colon
 
   /* TIME LOOP */
   do{
@@ -151,16 +159,23 @@ void basic_date_time(){
       if( !power_up && midnight_random() )  return;
       power_up=false;
 
-      putchar_3x5(0,0,'0'+time_now.day()/10);
-      putchar_3x5(3,0,'0'+time_now.day()%10);
-      putchar_3x5(9,0,'0'+time_now.month()/10);
-      putchar_3x5(12,0,'0'+time_now.month()%10);
-      putchar_3x5(18,0,'0'+(time_now.year()%100)/10);
-      putchar_3x5(21,0,'0'+time_now.year()%10);
+      byte s = time_now.second();
+      for(byte x=4; x<=20; x++)  for(byte y=2; y<=6; y++)  plot(x,y,0);
+      if( s % 10 >= 8 ){                               // the year
+        putnum_3x5(5, 2, time_now.year(), 4);
+      }
+      else{                                            // day|month
+        putchar_3x5(5,2,'0'+time_now.day()/10);
+        putchar_3x5(8,2,'0'+time_now.day()%10);
+        for(byte y=3; y<=5; y++)  plot(12,y,1);
+        putchar_3x5(14,2,'0'+time_now.month()/10);
+        putchar_3x5(17,2,'0'+time_now.month()%10);
+      }
 
-      puttime_4x7(1,7,13,7,time_now.hour(),time_now.minute());
+      puttime_4x7(1,8,13,8,time_now.hour(),time_now.minute());
 
-      seconds_bar(0, 24, time_now.second(), 5, Y_MAX);
+      byte n = 1 + s * 76 / 60;                        // seconds around the edge
+      for(byte i=0; i<76; i++)  edge_dot(i, i < n);
 
       time_prev = time_now;
     }

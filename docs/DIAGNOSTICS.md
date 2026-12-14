@@ -1,5 +1,8 @@
 # v2 boot diagnostics
 
+> Since v2.5 all of this (the B3+B4 screen and the serial output) is built only with `#define DEBUG_BUILD 1`
+> in `dotklok_v2.ino`. The normal build (`0`) has no diagnostics and no serial output.
+
 DOTKLOK v1.5 restarts by itself about once an hour: the display goes dark and the version number appears again.
 A restart like that can come from four places:
 
@@ -167,7 +170,8 @@ ATmega328P: 32 KB flash (30720 B usable next to the 2 KB Optiboot bootloader), 2
 |---|---|---|---|---|
 | v1.5.1 | 25880 B (84 %) | 4840 B | 1497 B (73 %) | 551 B |
 | v2.0 | 29074 B (94 %) | 1646 B | 1122 B (54 %) | 926 B |
-| v2.5 | 29190 B (95 %) | 1530 B | 1042 B (50 %) | 1006 B |
+| v2.5 | 26390 B (85 %) | 4330 B | 843 B (41 %) | 1205 B |
+| v2.5 `DEBUG_BUILD 1` | 29818 B (97 %) | 902 B | 1043 B (50 %) | 1005 B |
 
 In v1.5.1, `game_time` alone used about 400 bytes of stack. On the real clock, v2's minimum free stack in `big_time` was 444 bytes after an hour.
 
