@@ -85,8 +85,8 @@ makes it too big, hide something else from it (`#if !DEBUG_BUILD`). The normal b
 
 | build | flash | free |
 |---|---|---|
-| normal (`DEBUG_BUILD 0`) | 30268 B (98 %) | 452 B |
-| debug (`DEBUG_BUILD 1`) | 23924 B (77 %) | 6796 B |
+| normal (`DEBUG_BUILD 0`) | 30380 B (98 %) | 340 B |
+| debug (`DEBUG_BUILD 1`) | 24070 B (78 %) | 6650 B |
 
 ## Serial / programming connector (HDR1)
 
@@ -161,7 +161,10 @@ Hold **B1 + B2 for 1 s**. Seven pages, shown by the dots on the bottom row; the 
 | 6 `ORA` (English: `HRS`) | `24` or `12` | 12/24 h format |
 | 7 `LEG` (English: `DST`) | `SI` or `NO` (English: `ON` or `OFF`) | summer time (EU rule) |
 
-**B1** next page, **B2** previous page, **B3 / B4** −/+ (hold to repeat), **B1 + B2 together**: save and exit.
+**B1** next page, **B2** previous page, **B3 / B4** −/+, **B1 + B2 together**: save and exit.
+The menu opens as soon as the 1 s is over, while B1 + B2 are still held. Buttons are debounced (10 ms).
+Holding B3 / B4 repeats every 50 ms after 0.4 s and speeds up: ±1 the first 4 steps, ±2 the next 4, then ±3
+(only ±1 on the short pages: 12/24 h, summer time).
 
 The DS1307 always keeps standard time; with `LEG = SI` (`DST = ON`) the clock adds one hour from the last Sunday of March
 to the last Sunday of October by itself. The 12/24 h and summer-time settings are kept in the DS1307 battery-backed RAM,

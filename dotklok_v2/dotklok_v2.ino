@@ -980,6 +980,9 @@ uint8_t days_in_month(uint8_t y, uint8_t m)   // y = 0..99 (2000..2099)
 
 #define SET_PAGES   7      // year, month, day, hours, minutes, 12/24 h, summer time
 #define SET_BLINK   400
+#define SET_DEBOUNCE 10    // ms a button must be stable to count
+#define SET_DELAY   400    // ms held before B3/B4 start repeating
+#define SET_REPEAT  50     // then one step every SET_REPEAT ms: +-1 the first 4, +-2 the next 4, then +-3
 
 // v[]: 0 year (0..99), 1 month, 2 day, 3 hour, 4 minute, 5 twelve_hour, 6 dst
 void settings_draw(byte page, const int8_t *v, boolean on)
@@ -1012,7 +1015,9 @@ void settings_draw(byte page, const int8_t *v, boolean on)
   }
 }
 
-// B1 next page, B2 previous page, B3/B4 -/+ (held: repeat), B1+B2 together: save and exit
+// B1 next page, B2 previous page, B3/B4 -/+ (held: repeat, faster and faster),
+// B1+B2 together: save and exit. The first page is shown at once, while B1+B2
+// (that opened the menu) are still held: they count again once released.
 void settings_menu()
 {
   static const int8_t lo[SET_PAGES] = { 0,  1,  1,  0,  0, 0, 0 };
@@ -1020,32 +1025,37 @@ void settings_menu()
   DateTime t = RTC.now();
   int8_t v[SET_PAGES] = { (int8_t)(t.year() - 2000), (int8_t)t.month(), (int8_t)t.day(),
                           (int8_t)t.hour(), (int8_t)t.minute(), twelve_hour, dst_enabled };
-  byte page = 0, held = 0, prev = 0;
-  boolean on = true, redraw = true;
-  unsigned long blink_t = millis(), repeat_t = 0;
+  byte page = 0, held = 0, prev = 0x03, raw_prev = 0x03, ticks = 0;
+  boolean on = true, redraw = true, armed = false;
+  unsigned long blink_t = millis(), repeat_t = 0, raw_t = millis();
 
-  while (any_button());          // wait for B1+B2 to be released
-  delay(BUTTON);
   ht1632_clear();
 
   while (1) {
-    byte now = (!digitalRead(6)) | (!digitalRead(5) << 1) | (!digitalRead(8) << 2) | (!digitalRead(7) << 3);
+    // debounce: a change counts only once the buttons are stable for SET_DEBOUNCE ms
+    byte raw = (!digitalRead(6)) | (!digitalRead(5) << 1) | (!digitalRead(8) << 2) | (!digitalRead(7) << 3);
+    if (raw != raw_prev) { raw_prev = raw;  raw_t = millis(); }
+    byte now = (millis() - raw_t >= SET_DEBOUNCE) ? raw : prev;
+    if (!now)  armed = true;     // B1+B2 that opened the menu are released
 
-    // B3/B4: change the value, with auto-repeat while held
+    // B3/B4: change the value; held, it repeats and speeds up
     if ((now & 0x0C) && (!(prev & 0x0C) || (long)(millis() - repeat_t) >= 0)) {
-      repeat_t = millis() + ((prev & 0x0C) ? 120 : 500);
-      if (now & 0x08) v[page] = (v[page] >= hi[page]) ? lo[page] : v[page] + 1;
-      else            v[page] = (v[page] <= lo[page]) ? hi[page] : v[page] - 1;
+      ticks = (prev & 0x0C) ? min(ticks + 1, 8) : 0;
+      repeat_t = millis() + (ticks ? SET_REPEAT : SET_DELAY);
+      int n = hi[page] - lo[page] + 1;
+      int step = (n < 10) ? 1 : 1 + ticks / 4;      // +-1, after 4 steps +-2, after 4 more +-3
+      if (!(now & 0x08))  step = n - step;          // B3: back (wrapping around)
+      v[page] = lo[page] + (v[page] - lo[page] + step) % n;
       on = true; blink_t = millis(); redraw = true;
     }
+    if (!(now & 0x0C))  ticks = 0;
     // B1/B2: act on release, so that pressing both means "exit"
-    if (now & 0x03) held |= now & 0x03;
-    else if (held) {
+    if (armed && (now & 0x03)) held |= now & 0x03;
+    else if (held && !(now & 0x03)) {
       if (held == 0x03) break;
       page = (held == 0x01) ? (page + 1) % SET_PAGES : (page + SET_PAGES - 1) % SET_PAGES;
       held = 0; on = true; blink_t = millis();
       ht1632_clear(); redraw = true;
-      delay(BUTTON);
     }
     prev = now;
 

@@ -31,7 +31,7 @@ Removed in v2.5 because they were hard to read or not immediate: `float_time`, `
 ![settings menu](img/anim/settings_menu.gif)
 
 Hold **B1 + B2 for 1 s**: year, month, day, hours, minutes, 12/24 h (`ORA`, English `HRS`), summer time (`LEG`, English `DST`).
-B1 next page, B2 previous, B3 / B4 change the value, B1 + B2 together save and exit. Details in the [README](../README.md#settings-menu).
+B1 next page, B2 previous, B3 / B4 change the value (held: faster and faster), B1 + B2 together save and exit. Details in the [README](../README.md#settings-menu).
 
 ### game_time sprites
 
